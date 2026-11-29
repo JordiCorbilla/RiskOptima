@@ -248,9 +248,11 @@ def run_strategy_on_portfolio(
     return all_trades.sort_values(by="Entry Date")
 
 
-def plot_sma_strategy_cumulative_return(trade_log: pd.DataFrame, title="Portfolio Return"):
-    """
-    Plots cumulative weighted returns from an SMA trade log.
+def plot_sma_strategy_cumulative_return(trade_log: pd.DataFrame, title="SMA Closed-Trade Index"):
+    """Compound weighted closed-trade returns in exit order as a descriptive index.
+
+    Use the funded event engine's PortfolioValue series for portfolio
+    equity, including overlapping positions, idle cash and costs.
     """
     import matplotlib.pyplot as plt
 
@@ -258,12 +260,12 @@ def plot_sma_strategy_cumulative_return(trade_log: pd.DataFrame, title="Portfoli
 
     if not trade_log.empty:
         trade_log = trade_log.sort_values("Exit Date").copy()
-        trade_log["Cumulative Return"] = (1 + trade_log["Weighted Return"]).cumprod()
-        plt.plot(trade_log["Exit Date"], trade_log["Cumulative Return"], marker="o")
+        closed_trade_index = (1 + trade_log["Weighted Return"]).cumprod()
+        plt.plot(trade_log["Exit Date"], closed_trade_index, marker="o")
 
     plt.title(title)
     plt.xlabel("Date")
-    plt.ylabel("Cumulative Return")
+    plt.ylabel("Closed-trade index (base 1)")
     plt.grid(alpha=0.3)
     add_riskoptima_signature(ax, y=-0.20, fontsize=12)
     plt.tight_layout()
@@ -348,5 +350,5 @@ def run_and_plot_sma_strategy(
         signals = build_sma_signal_frame(prices, short_window=short_window, long_window=long_window)
         plot_sma_strategy_trades(signals, ticker)
 
-    plot_sma_strategy_cumulative_return(portfolio_trades, title="SMA Strategy - Cumulative Return")
+    plot_sma_strategy_cumulative_return(portfolio_trades)
     return portfolio_trades

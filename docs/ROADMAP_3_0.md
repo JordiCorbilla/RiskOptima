@@ -27,6 +27,7 @@ v2.8.2 corrects Merton pricing, event-time access, financial ML validation, cova
 [v2.8.6](RELEASE_NOTES_v2.8.6.md) covers the legacy earnings straddle estimate.
 [v2.8.7](RELEASE_NOTES_v2.8.7.md) covers legacy allocation alignment and period-start timing.
 [v2.8.8](RELEASE_NOTES_v2.8.8.md) adds cash-aware rebalancing and reconciles backtest trades with fees and slippage.
+[v2.8.9](RELEASE_NOTES_v2.8.9.md) adds explicit backtest cash allocations and distinguishes the legacy SMA trade index from funded portfolio equity.
 
 The [development ledger](DEVELOPMENT_LEDGER.md) tracks the current checkpoint.
 The [numerical validation ledger](NUMERICAL_VALIDATION_LEDGER.md) records new

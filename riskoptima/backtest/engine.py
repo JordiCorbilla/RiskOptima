@@ -66,6 +66,26 @@ def _fund_orders(orders, prices, cash, cost_model, prior_adv, slippage_rate, cas
     return best, fees, cash_after
 
 
+def _size_targets(weights: pd.Series, assets: pd.Index, absolute: bool) -> pd.Series:
+    if not weights.index.is_unique:
+        raise ValueError("target weight labels must be unique")
+    if absolute:
+        if not weights.index.isin(assets).all():
+            raise ValueError("absolute target weights contain unknown asset labels")
+        weights = pd.to_numeric(weights, errors="coerce")
+        if np.iscomplexobj(weights) or not np.isfinite(weights.to_numpy(dtype=float, na_value=np.nan)).all():
+            raise ValueError("target weights must be finite and real")
+        if weights.lt(0).any() or weights.sum() > 1 + 1e-12:
+            raise ValueError("absolute target weights must be non-negative and sum to at most one")
+        return weights.reindex(assets, fill_value=0.0)
+
+    weights = weights.reindex(assets).fillna(0.0)
+    if not np.isfinite(weights).all():
+        raise ValueError("target weights must be finite")
+    total = weights.sum()
+    return weights / total if total != 0 else weights
+
+
 def run_backtest(
     prices: pd.DataFrame,
     strategy: Strategy,
@@ -80,6 +100,9 @@ def run_backtest(
     ADV observations must also precede execution.
     For cash-funded long-only positions, buys are reduced when needed to
     fund trading costs and slippage from cash and modeled sale proceeds.
+    With absolute target weights, the unallocated part of pre-trade
+    portfolio value is kept for cash before costs. Missing quotes can
+    limit execution of asset and cash targets.
     """
     if config is None:
         config = BacktestConfig()
@@ -92,6 +115,9 @@ def run_backtest(
         raise ValueError("initial_cash must be positive and finite")
     if not np.isfinite(config.slippage_bps) or config.slippage_bps < 0:
         raise ValueError("slippage_bps must be non-negative and finite")
+    if config.target_weight_mode not in {"normalize", "absolute"}:
+        raise ValueError("target_weight_mode must be 'normalize' or 'absolute'")
+    absolute = config.target_weight_mode == "absolute"
 
     if not isinstance(prices.index, pd.DatetimeIndex) or prices.index.hasnans:
         raise ValueError("prices must have a DatetimeIndex without missing timestamps")
@@ -138,20 +164,15 @@ def run_backtest(
             cutoff = history.index.searchsorted(date)
             snapshot = PortfolioState(positions=state.positions.copy(), cash=state.cash)
             target_weights = strategy.generate_target_weights(date, history.iloc[:cutoff].copy(), state=snapshot)
-            if not target_weights.index.is_unique:
-                raise ValueError("target weight labels must be unique")
-            target_weights = target_weights.reindex(assets).fillna(0.0)
-            if not np.isfinite(target_weights).all():
-                raise ValueError("target weights must be finite")
-            if target_weights.sum() != 0:
-                target_weights = target_weights / target_weights.sum()
+            target_weights = _size_targets(target_weights, assets, absolute)
 
             target_values = target_weights * port_value
             tradable = quotes.loc[date].notna()
             marked_prices = price_row.reindex(assets)
             if not tradable.all():
                 frozen_value = (state.positions[~tradable] * marked_prices[~tradable]).sum()
-                available_value = max(port_value - frozen_value, 0.0)
+                cash_target = max(1.0 - target_weights.sum(), 0.0) * port_value if absolute else 0.0
+                available_value = max(port_value - frozen_value - cash_target, 0.0)
                 target_net_value = target_values[tradable].sum()
                 if target_net_value > available_value:
                     target_values = target_values * (available_value / target_net_value)

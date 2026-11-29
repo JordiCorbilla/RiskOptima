@@ -193,3 +193,14 @@ The order exits at the next 108 close. [Regression tests](../tests/test_vix_timi
 | Small nonzero fees | Decimal cash balance and enumeration | First portfolio at 1e-6 bps | $800 sale and purchase pair breaches cash funding. Sell 9 A, buy 16 B, pay $0.00000017 and retain $99.99999983. | Matched | Exact quantities, 1e-16 absolute fees, 1e-12 cash | Pass |
 | Cash-only and lot rules | Candidate lot enumeration and direct cash reconciliation | $2,000 contribution to first portfolio, then separate A-only scenario with lot 0.5, minimum $340, fixed fee $2, reserve $645 | Buy 36 B and retain $198.20. Separate case buys 3.5 A and retains $648. | Matched | Exact quantities and 1e-12 absolute for cash | Pass |
 | Fee-inclusive backtest fills | Scalar cash balance and independent root solve | $1,000, switch from A to B, 100 bps spread, 50 bps slippage, impact coefficient 0.1 and lagged ADV $1,000 | First NAV $985.2216748768474. Switch buys $790.5095617442194 with $194.7121131326280 in costs and nonnegative closing cash. | Matched | 1e-10 absolute for bought notional, 1e-7 absolute for costs and NAV | Pass |
+
+## 29 November 2026 — Absolute target weights and SMA equity
+
+[Regression tests](../tests/test_backtest_cash_targets.py) · [Execution conventions](adr/0009-backtest-cash-targets.md)
+
+| Model or invariant | Reference | Input | Expected | Actual | Tolerance | Result |
+| --- | --- | --- | --- | --- | --- | --- |
+| Absolute exposure and idle cash | 2.5 shares at $100, then mark at $120 | $1,000, one trade, 25% A, 1% fee | $2.50 costs, $747.50 cash, funded NAV $997.50 then $1,047.50 | Matched. Default normalized mode with zero fees still ends at $1,200. | 1e-10 absolute money and 1e-12 weight | Pass |
+| Missing execution quote | Shares stay unchanged when their quote is absent | $400 in A, $600 cash, target 80% B, A quote goes missing and resumes | Missing day holds $400 A and buys $400 B with $200 cash. When A resumes, sell A and buy the remaining $400 B. | Matched | 1e-10 absolute cash and 1e-12 turnover and weights | Pass |
+| Label alignment and cash conservation | Two independent share holdings plus residual cash | 40 generated allocations and final prices with targets and price columns in different orders | Equity equals independent sum of positions and cash. Weight ratios use the same equity denominator. | Matched | 1e-10 absolute money and 1e-12 weight | Pass |
+| Simultaneous legacy trades | Two $500 sleeves that gain 20% concurrently | $1,000, A rises from $100 to $120, B from $200 to $240 | Funded equity $1,200. Closed-trade index 1.21 from two weighted 10% trade returns. | Matched | Exact equity and 1e-12 absolute index | Pass |
