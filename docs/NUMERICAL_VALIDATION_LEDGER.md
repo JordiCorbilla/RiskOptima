@@ -181,3 +181,15 @@ The order exits at the next 108 close. [Regression tests](../tests/test_vix_timi
 | Period-start causality | Change returns from the selected period onward | 30 generated alterations to current and future returns | Floor and drawdown weights through the selected period are identical | Matched | Exact | Pass |
 | Mixed portfolios | Label equality and independent payoff arithmetic | Identical shapes with shifted dates, plus a custom allocator using prior returns only | Shifted input rejected. Causal returns by row [0.05, -0.095], [-0.50, 0], [0, 0.10]. | Matched. Every callback received the strict prefix and the period label. | Exact dates and 1e-12 returns | Pass |
 | Zero wealth | Absorbing wealth boundary | Fully risky initial allocation, -100% return, then positive risky returns | Wealth [0, 0, 0], risky weights [1, 0, 0] | Matched | Exact | Pass |
+
+## 29 November 2026 — Cash-aware rebalancing
+
+[Rebalance tests](../tests/test_rebalance.py) · [Backtest tests](../tests/test_backtest_engine.py) · [Execution conventions](adr/0008-cash-aware-rebalancing.md)
+
+| Model or invariant | Reference | Input | Expected | Actual | Tolerance | Result |
+| --- | --- | --- | --- | --- | --- | --- |
+| Minimum-cost orders | Exhaustive integer search with decimal fee arithmetic | 60 A at $100, 80 B at $50, $0 cash, 50% targets, 2 pp bands, 10 bps | Sell 9 A, buy 16 B, $1.70 fees, $98.30 cash, weights 5100/9998.30 and 4800/9998.30 | Matched with labels in both orders | Exact quantities and 1e-12 absolute for money and weights | Pass |
+| Fee and turnover optimality | Exhaustive enumeration independent of the MILP inputs | 35 generated two-asset cases with varying lots held, cash, fixed fees and proportional fees | Minimum fees, then minimum traded notional, or no feasible orders | Matched | 1e-10 absolute for cost and turnover | Pass |
+| Small nonzero fees | Decimal cash balance and enumeration | First portfolio at 1e-6 bps | $800 sale and purchase pair breaches cash funding. Sell 9 A, buy 16 B, pay $0.00000017 and retain $99.99999983. | Matched | Exact quantities, 1e-16 absolute fees, 1e-12 cash | Pass |
+| Cash-only and lot rules | Candidate lot enumeration and direct cash reconciliation | $2,000 contribution to first portfolio, then separate A-only scenario with lot 0.5, minimum $340, fixed fee $2, reserve $645 | Buy 36 B and retain $198.20. Separate case buys 3.5 A and retains $648. | Matched | Exact quantities and 1e-12 absolute for cash | Pass |
+| Fee-inclusive backtest fills | Scalar cash balance and independent root solve | $1,000, switch from A to B, 100 bps spread, 50 bps slippage, impact coefficient 0.1 and lagged ADV $1,000 | First NAV $985.2216748768474. Switch buys $790.5095617442194 with $194.7121131326280 in costs and nonnegative closing cash. | Matched | 1e-10 absolute for bought notional, 1e-7 absolute for costs and NAV | Pass |

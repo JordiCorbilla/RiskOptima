@@ -32,6 +32,40 @@ def _should_rebalance(date: pd.Timestamp, rule: str, last_reb_date: Optional[pd.
     return False
 
 
+def _fund_orders(orders, prices, cash, cost_model, prior_adv, slippage_rate, cash_limited):
+    def settle(shares):
+        signed = shares * prices
+        absolute = np.abs(signed)
+        fees = sum(cost_model.estimate_cost(float(value), adv=float(volume) if np.isfinite(volume) else None)
+                   for value, volume in zip(absolute, prior_adv, strict=True) if value)
+        fees += float(absolute.sum() * slippage_rate)
+        return fees, cash - float(signed.sum()) - fees
+
+    fees, cash_after = settle(orders)
+    if not cash_limited or cash_after >= 0:
+        return orders, fees, cash_after
+
+    sells = np.minimum(orders, 0)
+    buys = np.maximum(orders, 0)
+    fees, cash_after = settle(sells)
+    if cash_after < 0:
+        return np.zeros_like(orders), 0.0, cash
+
+    # Scale buys to the available proceeds after sales, fees and slippage.
+    best = sells
+    low, high = 0.0, 1.0
+    for _ in range(52):
+        mid = (low + high) / 2
+        trial = sells + mid * buys
+        trial_fees, trial_cash = settle(trial)
+        if trial_cash >= 0:
+            low = mid
+            best, fees, cash_after = trial, trial_fees, trial_cash
+        else:
+            high = mid
+    return best, fees, cash_after
+
+
 def run_backtest(
     prices: pd.DataFrame,
     strategy: Strategy,
@@ -44,6 +78,8 @@ def run_backtest(
     Past observations before config.start can warm up a strategy. Missing
     quotes use the last close for valuation and cannot execute trades.
     ADV observations must also precede execution.
+    For cash-funded long-only positions, buys are reduced when needed to
+    fund trading costs and slippage from cash and modeled sale proceeds.
     """
     if config is None:
         config = BacktestConfig()
@@ -121,24 +157,17 @@ def run_backtest(
                     target_values = target_values * (available_value / target_net_value)
             target_shares = (target_values / marked_prices).where(tradable, state.positions)
 
-            orders = target_shares - state.positions
-            order_notional = (orders.abs() * price_row.reindex(assets)).fillna(0.0)
-            turnover = float(order_notional.sum() / port_value) if port_value > 0 else 0.0
-
-            for asset, notional in order_notional.items():
-                adv_value = None
-                if adv is not None and adv_positions[offset] >= 0:
-                    prior_value = adv_data.iloc[adv_positions[offset]][asset]
-                    if pd.notna(prior_value):
-                        adv_value = float(prior_value)
-                costs += cost_model.estimate_cost(float(notional), adv=adv_value)
-
-            slippage_cost = order_notional.sum() * (config.slippage_bps * 1e-4)
-            costs += float(slippage_cost)
-
-            trade_value = float((orders * price_row.reindex(assets)).fillna(0.0).sum())
-            state.cash = state.cash - trade_value - costs
-            state.positions = target_shares
+            orders = (target_shares - state.positions).to_numpy()
+            marks = marked_prices.fillna(0).to_numpy()
+            prior_adv = np.full(len(assets), np.nan)
+            if adv is not None and adv_positions[offset] >= 0:
+                prior_adv = adv_data.iloc[adv_positions[offset]].to_numpy(dtype=float, na_value=np.nan)
+            cash_limited = state.cash >= 0 and state.positions.ge(0).all() and target_shares.ge(0).all()
+            filled, costs, state.cash = _fund_orders(
+                orders, marks, state.cash, cost_model, prior_adv, config.slippage_bps * 1e-4, cash_limited,
+            )
+            turnover = float(np.abs(filled * marks).sum() / port_value) if port_value > 0 else 0.0
+            state.positions = state.positions + filled
             last_reb_date = date
 
         port_value = state.value(price_row)

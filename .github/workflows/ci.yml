@@ -34,7 +34,7 @@ jobs:
       - name: Lint Python
         run: |
           python -m ruff check --select E9,F63,F7,F82 riskoptima tests examples scripts
-          python -m ruff check riskoptima/optim/_forecast.py riskoptima/risk/_tail.py tests/test_phase1_numerical_integrity.py scripts
+          python -m ruff check riskoptima/optim/_forecast.py riskoptima/optim/rebalance.py riskoptima/risk/_tail.py tests/test_phase1_numerical_integrity.py tests/test_rebalance.py scripts
 
       - name: Run tests and enforce coverage
         run: |
