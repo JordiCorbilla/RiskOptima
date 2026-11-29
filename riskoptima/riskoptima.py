@@ -545,62 +545,17 @@ class RiskOptima:
     @staticmethod
     def run_cppi(risky_returns, safe_returns=None, m=3, start=1000, floor=0.8,
                  riskfree_rate=0.03, drawdown=None):
+        """Simulate CPPI with allocations based on period-start wealth.
+
+        Match risky and safe returns by period and scenario label. A safe
+        Series supplies one return per period for all scenarios. The
+        default cash return is the legacy nominal monthly rate, so supply
+        safe returns explicitly for other frequencies. Report each period's
+        start-of-period risk budget and risky weight and end-of-period wealth.
         """
-        Run a backtest of the CPPI strategy, given a set of returns for the risky asset
-        Returns a dictionary containing: Asset Value History, Risk Budget History, Risky Weight History
-        """
-        dates = risky_returns.index
-        n_steps = len(dates)
-        account_value = start
-        floor_value = start * floor
-        peak = account_value
-        if isinstance(risky_returns, pd.Series):
-            risky_returns = pd.DataFrame(risky_returns, columns=["R"])
+        from riskoptima.backtest._allocation import cppi_backtest
 
-        if safe_returns is None:
-            safe_returns = pd.DataFrame().reindex_like(risky_returns)
-            safe_returns.values[:] = riskfree_rate / 12
-
-        account_history = pd.DataFrame().reindex_like(risky_returns)
-        risky_w_history = pd.DataFrame().reindex_like(risky_returns)
-        cushion_history = pd.DataFrame().reindex_like(risky_returns)
-        floorval_history = pd.DataFrame().reindex_like(risky_returns)
-        peak_history = pd.DataFrame().reindex_like(risky_returns)
-
-        for step in range(n_steps):
-            if drawdown is not None:
-                peak = np.maximum(peak, account_value)
-                floor_value = peak * (1 - drawdown)
-            cushion = (account_value - floor_value) / account_value
-            risky_w = m * cushion
-            risky_w = np.minimum(risky_w, 1)
-            risky_w = np.maximum(risky_w, 0)
-            safe_w = 1 - risky_w
-            risky_alloc = account_value * risky_w
-            safe_alloc = account_value * safe_w
-            account_value = risky_alloc * (1 + risky_returns.iloc[step]) + safe_alloc * (1 + safe_returns.iloc[step])
-            cushion_history.iloc[step] = cushion
-            risky_w_history.iloc[step] = risky_w
-            account_history.iloc[step] = account_value
-            floorval_history.iloc[step] = floor_value
-            peak_history.iloc[step] = peak
-
-        risky_wealth = start * (1 + risky_returns).cumprod()
-        backtest_result = {
-            "Wealth": account_history,
-            "Risky Wealth": risky_wealth,
-            "Risk Budget": cushion_history,
-            "Risky Allocation": risky_w_history,
-            "m": m,
-            "start": start,
-            "floor": floor,
-            "risky_returns": risky_returns,
-            "safe_returns": safe_returns,
-            "drawdown": drawdown,
-            "peak": peak_history,
-            "floorval_history": floorval_history
-        }
-        return backtest_result
+        return cppi_backtest(risky_returns, safe_returns, m, start, floor, riskfree_rate, drawdown)
 
     @staticmethod
     def summary_stats(returns, riskfree_rate=0.03):
@@ -995,21 +950,18 @@ class RiskOptima:
         return total_returns.dropna()
 
     @staticmethod
-    def bt_mix(r1, r2, allocator, **kwargs):
+    def bt_mix(r1, r2, allocator, *, point_in_time=False, **kwargs):
+        """Mix two return frames on matching period and scenario labels.
+
+        The default batch allocator receives both complete frames and
+        returns a weight DataFrame. With ``point_in_time=True`` the callback
+        receives prior rows only, plus the current ``date`` keyword and any
+        caller-supplied settings. It returns a Series of scenario weights.
+        The first callback receives empty histories.
         """
-        Runs a back test (simulation) of allocating between a two sets of returns
-        r1 and r2 are T x N DataFrames or returns where T is the time step index and N is the number of scenarios.
-        allocator is a function that takes two sets of returns and allocator specific parameters, and produces
-        an allocation to the first portfolio (the rest of the money is invested in the GHP) as a T x 1 DataFrame
-        Returns a T x N DataFrame of the resulting N portfolio scenarios
-        """
-        if not r1.shape == r2.shape:
-            raise ValueError("r1 and r2 should have the same shape")
-        weights = allocator(r1, r2, **kwargs)
-        if not weights.shape == r1.shape:
-            raise ValueError("Allocator returned weights with a different shape than the returns")
-        r_mix = weights*r1 + (1-weights)*r2
-        return r_mix
+        from riskoptima.backtest._allocation import mix_returns
+
+        return mix_returns(r1, r2, allocator, point_in_time, kwargs)
 
     @staticmethod
     def fixedmix_allocator(r1, r2, w1, **kwargs):
@@ -1071,60 +1023,24 @@ class RiskOptima:
 
     @staticmethod
     def floor_allocator(psp_r, ghp_r, floor, zc_prices, m=3):
+        """Allocate using prior wealth and the period-start zero-coupon price.
+
+        Supply a zero-coupon quote known before each row's returns. Prices
+        and returns are matched by period and scenario labels. A sudden
+        loss can breach the modeled floor between rebalances.
         """
-        Allocate between PSP and GHP with the goal to provide exposure to the upside
-        of the PSP without going violating the floor.
-        Uses a CPPI-style dynamic risk budgeting algorithm by investing a multiple
-        of the cushion in the PSP
-        Returns a DataFrame with the same shape as the psp/ghp representing the weights in the PSP
-        """
-        if zc_prices.shape != psp_r.shape:
-            raise ValueError("PSP and ZC Prices must have the same shape")
-        n_steps, n_scenarios = psp_r.shape
-        account_value = np.repeat(1, n_scenarios)
-        floor_value = np.repeat(1, n_scenarios)
-        w_history = pd.DataFrame(index=psp_r.index, columns=psp_r.columns)
-        for step in range(n_steps):
-            floor_value = floor*zc_prices.iloc[step] ## PV of Floor assuming today's rates and flat YC
-            cushion = (account_value - floor_value)/account_value
-            psp_w = (m*cushion).clip(0, 1) # same as applying min and max
-            ghp_w = 1-psp_w
-            psp_alloc = account_value*psp_w
-            ghp_alloc = account_value*ghp_w
-            # recompute the new account value at the end of this step
-            account_value = psp_alloc*(1+psp_r.iloc[step]) + ghp_alloc*(1+ghp_r.iloc[step])
-            w_history.iloc[step] = psp_w
-        return w_history
+        from riskoptima.backtest._allocation import protection_weights
+
+        if zc_prices is None:
+            raise ValueError("zero-coupon prices must be a pandas DataFrame")
+        return protection_weights(psp_r, ghp_r, m, floor=floor, zero_coupon=zc_prices)
 
     @staticmethod
     def drawdown_allocator(psp_r, ghp_r, maxdd, m=3):
-        """
-        Allocate between PSP and GHP with the goal to provide exposure to the upside
-        of the PSP without going violating the floor.
-        Uses a CPPI-style dynamic risk budgeting algorithm by investing a multiple
-        of the cushion in the PSP
-        Returns a DataFrame with the same shape as the psp/ghp representing the weights in the PSP
-        """
-        n_steps, n_scenarios = psp_r.shape
-        account_value = np.repeat(1, n_scenarios)
-        floor_value = np.repeat(1, n_scenarios)
-        ### For MaxDD
-        peak_value = np.repeat(1, n_scenarios)
-        w_history = pd.DataFrame(index=psp_r.index, columns=psp_r.columns)
-        for step in range(n_steps):
-            ### For MaxDD
-            floor_value = (1-maxdd)*peak_value ### Floor is based on Prev Peak
-            cushion = (account_value - floor_value)/account_value
-            psp_w = (m*cushion).clip(0, 1) # same as applying min and max
-            ghp_w = 1-psp_w
-            psp_alloc = account_value*psp_w
-            ghp_alloc = account_value*ghp_w
-            # recompute the new account value at the end of this step
-            account_value = psp_alloc*(1+psp_r.iloc[step]) + ghp_alloc*(1+ghp_r.iloc[step])
-            ### For MaxDD
-            peak_value = np.maximum(peak_value, account_value) ### For MaxDD
-            w_history.iloc[step] = psp_w
-        return w_history
+        """Allocate against a floor derived from the previous wealth peak."""
+        from riskoptima.backtest._allocation import protection_weights
+
+        return protection_weights(psp_r, ghp_r, m, drawdown=maxdd)
 
     @staticmethod
     def discount_v2(t, r, freq):
