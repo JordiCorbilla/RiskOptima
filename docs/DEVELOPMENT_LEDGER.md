@@ -185,6 +185,23 @@ the dated straddle payoff arithmetic. See
 [release notes](RELEASE_NOTES_v2.8.6.md) and
 [PyPI release](https://pypi.org/project/riskoptima/2.8.6/).
 
+## 29 November 2026 — RiskOptima 2.8.7
+
+Audited CPPI and mixed-portfolio backtests. Companion returns, prices
+and allocation tables now match by date and scenario. The CPPI, floor
+and drawdown paths share a period-start calculation. The mixed-portfolio
+API retains its batch allocator and offers an opt-in callback that sees
+completed returns only. See [ADR 0007](adr/0007-allocation-backtest-timing.md)
+and the [numerical validation ledger](NUMERICAL_VALIDATION_LEDGER.md).
+
+All 307 tests passed from the checkout and against the installed wheel.
+Coverage reached 79.2460% for lines and 67.3407% for branches. The Platform
+backend and stochastic-volatility endpoint passed. All 14 notebooks ran
+against the wheel built from `4420725`, and notebook 09 now verifies the
+allocation examples with synthetic data. See the
+[release notes](RELEASE_NOTES_v2.8.7.md) and
+[PyPI release](https://pypi.org/project/riskoptima/2.8.7/).
+
 ## Next outstanding item
 
 Compare the remaining legacy backtest entry points with their modular
