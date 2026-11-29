@@ -32,6 +32,11 @@ https://pypistats.org/packages/riskoptima
 
 RiskOptima is for research and educational use only. Its reports and scores are **not investment advice** or recommendations to buy, sell or hold any instrument. Models and third-party data may be incomplete or inaccurate; past performance does not guarantee future results. Independently verify inputs and results before making investment decisions.
 
+## What's New in 2.8.9
+
+- Backtest with `BacktestConfig(target_weight_mode="absolute")` to keep unallocated capital in cash. Transaction costs can reduce the cash balance.
+- The SMA chart labels its closed-trade index. Notebook 05 compares that index with funded portfolio equity and uses next-close fills for live examples. [Full release notes](docs/RELEASE_NOTES_v2.8.9.md)
+
 ## What's New in 2.8.8
 
 - Plan buys and sells from current holdings, prices and cash with `riskoptima.optim.plan_rebalance`. Set weight bands, lot sizes, minimum order values, fees and a cash reserve. The planner minimizes modeled fees and reports the resulting orders, allocation and cash.
@@ -230,7 +235,7 @@ trades = run_sma_strategy_with_risk(
 )
 ```
 
-The notebook `05-portfolio_sma_strategy.ipynb` shows single-asset, equal-weight multi-asset, and custom-weight portfolio runs.
+The [SMA notebook](05-portfolio_sma_strategy.ipynb) compares the weighted closed-trade index with funded equity from `run_backtest`. To preserve idle cash, configure `target_weight_mode="absolute"` and return nonnegative target weights with a sum at most one. The existing `"normalize"` mode treats nonzero weights as relative allocations.
 
 ### Offline sample datasets
 
@@ -482,7 +487,7 @@ The [cash-aware rebalancing notebook](15-cash_aware_portfolio_rebalancing.ipynb)
 Notebook setup cells do not upgrade RiskOptima automatically. In a fresh environment, install the desired release before opening Jupyter:
 
 ```bash
-python -m pip install "riskoptima==2.8.8" jupyter
+python -m pip install "riskoptima==2.8.9" jupyter
 python -m jupyter lab
 ```
 

@@ -224,9 +224,32 @@ reconciles hold, cash-funded buys, and the minimum-cost order list.
 The wheel SHA-256 is
 `ab24d4217a60bdffdea08d40a9100bc6e20952a8d6d5a2560055ee3f2336ada3`.
 
+## 29 November 2026 — RiskOptima 2.8.9
+
+Compared legacy SMA execution and trade reporting with the funded event
+engine. An opt-in absolute target mode preserves idle cash at sizing
+time. The legacy chart now identifies its closed-trade index. Notebook
+05 reconciles an overlapping, half-invested SMA example and uses
+next-close fills for live prices. See the
+[execution decision](adr/0009-backtest-cash-targets.md),
+[validation ledger](NUMERICAL_VALIDATION_LEDGER.md) and
+[release notes](RELEASE_NOTES_v2.8.9.md).
+
+All 333 tests passed from the checkout and against the installed wheel.
+Line coverage was 79.8150% and branch coverage was 67.9335%. All six
+Platform backend tests passed, including the notebook endpoint with
+stochastic volatility.
+
+All 15 notebooks ran against the wheel built from `470343a`. The
+dislocation notebook completed all 11 analyses in live and synthetic
+modes. The wheel SHA-256 is
+`27bc236c83a28d403b7fa07dea1a4698df3bb65ce8ef5d64c7e3bcf0029f397c`.
+
 ## Next outstanding item
 
-Compare legacy execution assumptions with the funded event engine.
-Historical vendor publication and revision timing, Platform volatility
-label migration and coarse-grid accuracy near the stochastic volatility
-boundaries remain open.
+Audit availability timestamps and provenance across the backtest input
+boundary. Start with synthetic as-of fixtures that distinguish observation
+time from the time a strategy could first see the data. Historical vendor
+publication and revision timing, intraday stop and profit ordering,
+Platform volatility label migration and coarse-grid accuracy near the
+stochastic volatility boundaries remain open.

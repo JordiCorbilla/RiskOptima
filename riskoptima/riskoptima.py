@@ -36,6 +36,8 @@ matplotlib, seaborn, xgboost, squarify
 """
 
 import pandas as pd
+from typing import Literal
+
 import numpy as np
 import scipy.stats as si
 import statsmodels.api as sm
@@ -3281,7 +3283,7 @@ class RiskOptima:
         )
     
     @staticmethod 
-    def plot_sma_strategy_cumulative_return(trade_log: pd.DataFrame, title="Portfolio Return"):
+    def plot_sma_strategy_cumulative_return(trade_log: pd.DataFrame, title="SMA Closed-Trade Index"):
         from riskoptima.backtest.sma import plot_sma_strategy_cumulative_return
 
         return plot_sma_strategy_cumulative_return(trade_log=trade_log, title=title)
@@ -3538,14 +3540,17 @@ class RiskOptima:
                            spread_bps: float = 2.0,
                            impact_coeff: float = 0.0,
                            slippage_bps: float = 0.0,
-                           adv: pd.DataFrame = None):
+                           adv: pd.DataFrame = None,
+                           *,
+                           target_weight_mode: Literal["normalize", "absolute"] = "normalize"):
         """
         Runs a daily bar backtest with a simple transaction cost model.
         """
         config = BacktestConfig(
             initial_cash=initial_cash,
             rebalance_rule=rebalance_rule,
-            slippage_bps=slippage_bps
+            slippage_bps=slippage_bps,
+            target_weight_mode=target_weight_mode,
         )
         cost_model = SimpleCostModel(spread_bps=spread_bps, impact_coeff=impact_coeff)
         return run_backtest(prices=prices, strategy=strategy, config=config, cost_model=cost_model, adv=adv)
