@@ -168,10 +168,27 @@ fills. The live dislocation notebook completed 11 of 11 analyses.
 See [release notes](RELEASE_NOTES_v2.8.5.md) and
 [PyPI release](https://pypi.org/project/riskoptima/2.8.5/).
 
+## 29 November 2026 — RiskOptima 2.8.6
+
+Audited the daily-close earnings straddle estimate. The release uses
+exchange-local calendar windows, reports dated per-share payoffs on
+request and retains the legacy plotting call. See
+[ADR 0006](adr/0006-earnings-straddle-estimate.md) and the
+[numerical validation ledger](NUMERICAL_VALIDATION_LEDGER.md).
+
+The checkout and installed release wheel passed all 284 tests. Coverage
+was 77.8310% for lines and 65.8750% for branches. All six Platform
+backend tests and the stochastic volatility endpoint passed. All 14
+notebooks ran end to end against the wheel built from `e829f41`.
+Notebook 02 used bounded allocations, and the notebook 06 run checked
+the dated straddle payoff arithmetic. See
+[release notes](RELEASE_NOTES_v2.8.6.md) and
+[PyPI release](https://pypi.org/project/riskoptima/2.8.6/).
+
 ## Next outstanding item
 
-Audit the legacy earnings straddle backtester. Check signal and fill
-chronology, option units and payoff accounting against an offline fixture.
+Compare the remaining legacy backtest entry points with their modular
+equivalents and prioritize execution assumptions that differ.
 Historical vendor publication and revision timing, Platform volatility
 label migration and coarse-grid accuracy near the stochastic volatility
 boundaries remain open.
