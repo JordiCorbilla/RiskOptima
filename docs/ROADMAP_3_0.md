@@ -25,6 +25,7 @@ v2.8.2 corrects Merton pricing, event-time access, financial ML validation, cova
 [v2.8.4](RELEASE_NOTES_v2.8.4.md) contains the HMM, Merton, Heston and SABR numerical fixes.
 [v2.8.5](RELEASE_NOTES_v2.8.5.md) contains the VIX timing and portfolio Monte Carlo fixes.
 [v2.8.6](RELEASE_NOTES_v2.8.6.md) covers the legacy earnings straddle estimate.
+[v2.8.7](RELEASE_NOTES_v2.8.7.md) covers legacy allocation alignment and period-start timing.
 
 The [development ledger](DEVELOPMENT_LEDGER.md) tracks the current checkpoint.
 The [numerical validation ledger](NUMERICAL_VALIDATION_LEDGER.md) records new
