@@ -202,10 +202,31 @@ allocation examples with synthetic data. See the
 [release notes](RELEASE_NOTES_v2.8.7.md) and
 [PyPI release](https://pypi.org/project/riskoptima/2.8.7/).
 
+## 29 November 2026 — RiskOptima 2.8.8
+
+Added a holdings-to-orders planner that minimizes modeled fees within
+post-cost weight bands. The event backtest now funds long-only buys
+after fees and slippage. See [ADR 0008](adr/0008-cash-aware-rebalancing.md),
+the [validation ledger](NUMERICAL_VALIDATION_LEDGER.md) and the
+[release notes](RELEASE_NOTES_v2.8.8.md).
+
+All 321 tests passed from the checkout and against the candidate wheel.
+Coverage was 79.6290% for lines and 67.6611% for branches. Six Platform
+backend tests passed, including the notebook endpoint with stochastic
+volatility. The planner was checked against independent decimal lot
+enumeration, and backtest fills were checked against an independent
+cash balance and root solve.
+
+All 15 notebooks ran end to end against the wheel built from `7ca1581`.
+The live dislocation notebook completed all 11 analyses. The offline
+[rebalancing notebook](../15-cash_aware_portfolio_rebalancing.ipynb)
+reconciles hold, cash-funded buys, and the minimum-cost order list.
+The wheel SHA-256 is
+`ab24d4217a60bdffdea08d40a9100bc6e20952a8d6d5a2560055ee3f2336ada3`.
+
 ## Next outstanding item
 
-Compare the remaining legacy backtest entry points with their modular
-equivalents and prioritize execution assumptions that differ.
+Compare legacy execution assumptions with the funded event engine.
 Historical vendor publication and revision timing, Platform volatility
 label migration and coarse-grid accuracy near the stochastic volatility
 boundaries remain open.
