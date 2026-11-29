@@ -159,3 +159,13 @@ The order exits at the next 108 close. [Regression tests](../tests/test_vix_timi
 | Legacy later exit | Start observing strictly after entry date | Entry at 100 above its mean, next close at 105 above its mean | Later exit at 105 when entry-day exits are disabled | Exit at 105. v2.8.4 returned no exit. | Exact | Pass |
 | Empty and incomplete histories | No qualified pivot or no valid later fill | Monotone prices, truncated histories and missing VIX at a pivot | Empty result tables with stable columns or an unfilled exit | Matched | Exact | Pass |
 | Prefix stability | Append observations after both fills | Thirty Hypothesis cases with varying future closes | Existing entry and exit records unchanged | Matched | Exact | Pass |
+
+## 29 November 2026 — Earnings straddle estimate
+
+[Regression tests](../tests/test_earnings_straddle.py) · [ADR 0006](adr/0006-earnings-straddle-estimate.md)
+
+| Model or invariant | Reference | Input | Expected | Actual | Tolerance | Result |
+| --- | --- | --- | --- | --- | --- | --- |
+| Local event date and payoff | New York calendar and separate intrinsic call and put legs | 11 March 2025 00:30 UTC, 3 days before and 1 after, entry 100 and exit 112, assumed premium 5% | 10 March event, 7 March entry, 11 March exit, gross 12, premium 5, net 7 per share | Matched | Exact | Pass |
+| Configurable premium and loss | Intrinsic legs less premium | Entry 80, exit 75, premium fraction 10% | Gross 5, premium 8, net -3 per share | Matched | Exact | Pass |
+| Boundary and payoff accounting | Independent call and put legs and calendar-session lookups | 45 generated payoffs, missing session and quote, duplicate session and reported split fixtures | Payoffs match, unavailable or split-crossing windows produce no row, duplicate close dates are rejected | Matched | 1e-12 absolute for net amounts | Pass |

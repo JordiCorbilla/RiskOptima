@@ -3436,76 +3436,62 @@ class RiskOptima:
     
     # === STRADDLE BACKTESTER ===
     @staticmethod
-    def straddle_backtester(symbol='AMZN', start_date='2022-01-01', window_before=5, window_after=1):
+    def straddle_backtester(
+        symbol='AMZN', start_date='2022-01-01', window_before=5, window_after=1,
+        *, premium_fraction=0.05, return_trades=False,
+    ):
+        """Plot an earnings straddle payoff estimate using daily underlying closes.
+
+        Windows count calendar days. A trade requires a quote on both target
+        dates. With a zero offset the event-day close is used as a daily proxy.
+        The entry close is the strike, and the exit close is treated as
+        expiry. Premium is an assumed fraction of the entry close. Results
+        are per share. Pass ``return_trades=True`` for the dated payoff table.
+        """
+        from riskoptima.options._straddle import STRADDLE_COLUMNS, straddle_trades, validate_straddle_inputs
+
+        validate_straddle_inputs(window_before, window_after, premium_fraction)
         ticker = yf.Ticker(symbol)
-        earnings_dates = ticker.earnings_dates
-    
-        if earnings_dates is None or earnings_dates.empty:
+        earnings = ticker.earnings_dates
+        if earnings is None or earnings.empty:
             print("No earnings data available.")
-            return
-    
-        earnings = earnings_dates.reset_index()
-        date_col = None
-        for candidate in ("Earnings Date", "Date", "date", "index"):
-            if candidate in earnings.columns:
-                date_col = candidate
-                break
-        if date_col is None:
-            date_col = earnings.columns[0]
-        earnings = earnings.rename(columns={date_col: "date"})
-        earnings["date"] = pd.to_datetime(earnings["date"])
-        price_data = ticker.history(start=start_date)
-    
-        results = []
-        for edate in earnings['date']:
-            entry_date = edate - pd.Timedelta(days=window_before)
-            exit_date = edate + pd.Timedelta(days=window_after)
-    
-            try:
-                entry_price = price_data.loc[entry_date.strftime('%Y-%m-%d')]['Close']
-                exit_price = price_data.loc[exit_date.strftime('%Y-%m-%d')]['Close']
-                move = abs(exit_price - entry_price)
-                straddle_cost = 0.05 * entry_price
-                profit = move - straddle_cost
-                results.append({
-                    'earnings_date': edate,
-                    'entry_price': entry_price,
-                    'exit_price': exit_price,
-                    'abs_move': move,
-                    'straddle_cost': straddle_cost,
-                    'profit': profit
-                })
-            except KeyError:
-                continue
-    
-        df = pd.DataFrame(results)
-        if df.empty:
+            return pd.DataFrame(columns=STRADDLE_COLUMNS) if return_trades else None
+
+        if isinstance(earnings.index, pd.DatetimeIndex):
+            dates = earnings.index
+        else:
+            date_col = next((name for name in ("Earnings Date", "Date", "date") if name in earnings), None)
+            dates = earnings[date_col] if date_col is not None else earnings.index
+            if pd.api.types.is_numeric_dtype(dates):
+                raise ValueError("earnings data must provide calendar dates")
+        history = ticker.history(start=start_date, auto_adjust=False)
+        trades = straddle_trades(dates, history, window_before, window_after, premium_fraction)
+        if trades.empty:
             print("No valid trades found.")
-            return
-    
-        print(df[['abs_move', 'straddle_cost', 'profit']].describe())
-        plt.figure(figsize=(10, 6))
-        plt.plot(df['earnings_date'], df['profit'], marker='o', label='P&L from Straddle')
-        plt.axhline(0, color='red', linestyle='--')
-        plt.title(f'{symbol} Straddle Backtest Around Earnings')
-        plt.xlabel('Earnings Date')
-        plt.ylabel('Profit / Loss')
-        plt.grid(True)
-        plt.text(
+            return trades if return_trades else None
+
+        print(trades[['abs_move', 'straddle_cost', 'profit']].describe())
+        _, ax = plt.subplots(figsize=(10, 6))
+        ax.plot(trades['earnings_date'], trades['profit'], marker='o', label='Estimated straddle payoff')
+        ax.axhline(0, color='red', linestyle='--')
+        ax.set_title(f'{symbol} Earnings Straddle Payoff Estimate')
+        ax.set_xlabel('Earnings Date')
+        ax.set_ylabel('Net Payoff per Share')
+        ax.grid(True)
+        ax.legend()
+        ax.text(
             0.995, -0.20, f"Created by RiskOptima v{RiskOptima.VERSION}",
-            fontsize=12, color='gray', alpha=0.7, transform=plt.gca().transAxes, ha='right'
+            fontsize=12, color='gray', alpha=0.7, transform=ax.transAxes, ha='right',
         )
-        
         plots_folder = "plots"
+        os.makedirs(plots_folder, exist_ok=True)
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-        if not os.path.exists(plots_folder):
-            os.makedirs(plots_folder)
         plot_path = os.path.join(plots_folder, f"riskoptima_straddle_backtest_{timestamp}.png")
         plt.savefig(plot_path, dpi=150, bbox_inches='tight')
-        plt.legend()        
         plt.show()
-    
-    
+        return trades if return_trades else None
+
+
     # === GREEKS SIMULATOR ===
     @staticmethod
     def black_scholes_greeks(S, K, T, r, sigma, option_type='call'):

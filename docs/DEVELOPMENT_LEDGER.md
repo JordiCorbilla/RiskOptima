@@ -170,8 +170,8 @@ See [release notes](RELEASE_NOTES_v2.8.5.md) and
 
 ## Next outstanding item
 
-Audit the legacy earnings straddle backtester. Check signal and fill
-chronology, option units and payoff accounting against an offline fixture.
+Compare the remaining legacy backtest entry points with their modular
+equivalents and prioritize execution assumptions that differ.
 Historical vendor publication and revision timing, Platform volatility
 label migration and coarse-grid accuracy near the stochastic volatility
 boundaries remain open.
