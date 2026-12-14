@@ -28,9 +28,16 @@ def main():
 
     holdings = pd.Series({"Equity": 100.0, "Duration": 80.0, "Gold": 50.0})
     prices = pd.Series({"Equity": 100.0, "Duration": 95.0, "Gold": 120.0})
-    scenario = StressScenario("risk_off", price_shocks={"Equity": -0.15, "Gold": 0.06})
-    result = run_stress_scenario(holdings, prices, scenario)
-    print(result)
+    # Apply the direct gold move first, then the equity shock to all three positions.
+    scenario = StressScenario("risk_off", price_shocks={"Gold": 0.06}, factor_shocks={"equity": -0.15})
+    result = run_stress_scenario(holdings, prices, scenario, exposures)
+    values = holdings * prices
+    print(pd.DataFrame({"Base (USD)": values, "P&L (USD)": result.asset_pnl,
+                        "Stressed (USD)": values + result.asset_pnl}).round(2))
+    print(f"Portfolio change {result.pnl:,.2f} USD ({result.pnl_pct:.2%})")
+    # Equity loses 1,500, duration gains 228 and gold gains 264.60.
+    assert abs(result.pnl - (-1500 + 228 + 264.60)) < 1e-10
+    assert abs(result.stressed_value - result.base_value - result.asset_pnl.sum()) < 1e-10
 
 
 if __name__ == "__main__":

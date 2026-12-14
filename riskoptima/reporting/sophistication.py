@@ -15,6 +15,7 @@ from typing import Sequence
 import numpy as np
 import pandas as pd
 
+from riskoptima.risk._performance import _period_rate, _sortino, _wealth_path
 from riskoptima.risk._tail import _empirical_expected_shortfall
 from scipy.optimize import minimize
 from scipy.special import logsumexp
@@ -58,6 +59,8 @@ def _clean_returns(returns) -> pd.DataFrame:
         raise ValueError("returns must contain at least one complete finite row")
     if data.shape[1] < 2:
         raise ValueError("portfolio sophistication reports require at least two assets")
+    if (data < -1).any().any():
+        raise ValueError("simple returns cannot be less than -100%")
     return data
 
 
@@ -95,12 +98,7 @@ def _solve_long_only(returns: pd.DataFrame, objective, label: str) -> pd.Series:
     return pd.Series(weights, index=returns.columns, name=label)
 
 
-def _cvar_loss(values: np.ndarray, confidence: float) -> float:
-    return _empirical_expected_shortfall(-values, confidence)
-
-
-def _evar_loss(values: np.ndarray, confidence: float) -> float:
-    losses = -values
+def _evar_loss(losses: np.ndarray, confidence: float) -> float:
     alpha = max(1.0 - confidence, 1e-8)
     theta_grid = np.geomspace(0.25, 150.0, 60)
     scores = []
@@ -110,13 +108,8 @@ def _evar_loss(values: np.ndarray, confidence: float) -> float:
     return float(np.min(scores))
 
 
-def _drawdown_series(returns: pd.Series) -> pd.Series:
-    wealth = (1.0 + returns).cumprod()
-    return wealth / wealth.cummax() - 1.0
-
-
 def _drawdown_losses(returns: pd.Series) -> np.ndarray:
-    return -_drawdown_series(returns).to_numpy(dtype=float)
+    return -_wealth_path(returns)[2].to_numpy(dtype=float)
 
 
 def _max_drawdown_loss(returns: pd.Series) -> float:
@@ -131,20 +124,18 @@ def _metric_table(
     var_confidence: float,
 ) -> pd.DataFrame:
     rows = {}
-    rf_per_period = (1.0 + risk_free_rate) ** (1.0 / periods_per_year) - 1.0
+    rf_per_period = _period_rate(risk_free_rate, periods_per_year)
     for label, series in portfolio_returns.items():
         clean = series.dropna()
-        wealth = (1.0 + clean).cumprod()
-        drawdown = wealth / wealth.cummax() - 1.0
+        wealth, _, drawdown = _wealth_path(clean)
         total_return = wealth.iloc[-1] - 1.0
         annual_return = wealth.iloc[-1] ** (periods_per_year / len(clean)) - 1.0
         annual_vol = clean.std(ddof=0) * np.sqrt(periods_per_year)
-        downside = clean[clean < rf_per_period].std(ddof=0) * np.sqrt(periods_per_year)
         max_drawdown = abs(float(drawdown.min()))
         max_dd_duration = _max_drawdown_duration(drawdown)
         excess = clean - rf_per_period
         sharpe = excess.mean() * periods_per_year / annual_vol if annual_vol else np.nan
-        sortino = excess.mean() * periods_per_year / downside if downside else np.nan
+        sortino = _sortino(excess, periods_per_year)
         calmar = annual_return / max_drawdown if max_drawdown else np.nan
         losses = -clean
         var_value = float(np.quantile(losses, var_confidence))
@@ -221,20 +212,20 @@ def _method_weights(
     if label == "CVAR":
         return _solve_long_only(
             returns,
-            lambda w: _cvar_loss(_portfolio_returns(returns, w).to_numpy(), confidence),
+            lambda w: _empirical_expected_shortfall(-_portfolio_returns(returns, w).to_numpy(), confidence),
             display_label,
         )
     if label == "EVAR":
         return _solve_long_only(
             returns,
-            lambda w: _evar_loss(_portfolio_returns(returns, w).to_numpy(), confidence),
+            lambda w: _evar_loss(-_portfolio_returns(returns, w).to_numpy(), confidence),
             display_label,
         )
     if label == "RLVAR":
         return _solve_long_only(
             returns,
             lambda w: (
-                _cvar_loss(_portfolio_returns(returns, w).to_numpy(), confidence)
+                _empirical_expected_shortfall(-_portfolio_returns(returns, w).to_numpy(), confidence)
                 + 0.25 * _portfolio_returns(returns, w).std(ddof=0)
                 - 0.10 * _portfolio_returns(returns, w).mean()
             ),
@@ -243,7 +234,7 @@ def _method_weights(
     if label == "CDAR":
         return _solve_long_only(
             returns,
-            lambda w: _cvar_loss(_drawdown_losses(_portfolio_returns(returns, w)), confidence),
+            lambda w: _empirical_expected_shortfall(_drawdown_losses(_portfolio_returns(returns, w)), confidence),
             display_label,
         )
     if label == "EDAR":
@@ -256,7 +247,7 @@ def _method_weights(
         return _solve_long_only(
             returns,
             lambda w: (
-                _cvar_loss(_drawdown_losses(_portfolio_returns(returns, w)), confidence)
+                _empirical_expected_shortfall(_drawdown_losses(_portfolio_returns(returns, w)), confidence)
                 + 0.25 * _max_drawdown_loss(_portfolio_returns(returns, w))
             ),
             display_label,
@@ -287,7 +278,7 @@ def build_portfolio_sophistication_report(
     """
     if not 0.0 < confidence < 1.0:
         raise ValueError("confidence must be between 0 and 1")
-    if initial_value <= 0:
+    if not np.isfinite(initial_value) or initial_value <= 0:
         raise ValueError("initial_value must be positive")
 
     data = _clean_returns(returns)

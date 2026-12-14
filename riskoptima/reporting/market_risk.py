@@ -11,6 +11,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
+from riskoptima.risk._performance import _period_rate, _sortino, _wealth_path
 from riskoptima.risk._tail import _empirical_expected_shortfall
 from scipy.stats import norm
 
@@ -55,15 +56,8 @@ def _portfolio_returns(returns, weights=None) -> pd.Series:
     return clean.dot(w).rename("portfolio")
 
 
-def _max_drawdown(returns: pd.Series) -> float:
-    wealth = (1.0 + returns).cumprod()
-    drawdown = wealth / wealth.cummax() - 1.0
-    return float(drawdown.min())
-
-
 def _rolling_drawdown(returns: pd.Series) -> pd.Series:
-    wealth = (1.0 + returns).cumprod()
-    return (wealth / wealth.cummax() - 1.0).rename("rolling_drawdown")
+    return _wealth_path(returns)[2].rename("rolling_drawdown")
 
 
 def build_market_risk_report(
@@ -81,25 +75,20 @@ def build_market_risk_report(
     portfolio = _portfolio_returns(returns, weights=weights)
     if portfolio.empty:
         raise ValueError("returns must contain at least one finite observation")
-    if periods_per_year <= 0:
-        raise ValueError("periods_per_year must be positive")
     if rolling_window <= 0:
         raise ValueError("rolling_window must be positive")
-    if not np.isfinite(risk_free_rate) or risk_free_rate <= -1:
-        raise ValueError("risk_free_rate must be finite and greater than -1")
     if (portfolio < -1).any():
         raise ValueError("simple returns cannot be less than -100%")
 
-    rf_per_period = (1.0 + risk_free_rate) ** (1.0 / periods_per_year) - 1.0
+    rf_per_period = _period_rate(risk_free_rate, periods_per_year)
     excess = portfolio - rf_per_period
     terminal_wealth = float((1.0 + portfolio).prod())
     annualized_return = -1.0 if terminal_wealth == 0 else float(
         terminal_wealth ** (periods_per_year / len(portfolio)) - 1.0
     )
     annualized_volatility = historical_volatility(portfolio, periods_per_year=periods_per_year)
-    downside = float(np.sqrt(np.mean(np.square(np.minimum(excess.to_numpy(dtype=float), 0.0)))) * np.sqrt(periods_per_year))
     sharpe = float((excess.mean() * periods_per_year) / annualized_volatility) if annualized_volatility else np.nan
-    sortino = float((excess.mean() * periods_per_year) / downside) if downside and not np.isnan(downside) else np.nan
+    sortino = _sortino(excess, periods_per_year)
 
     historical_var = {}
     gaussian_var = {}
@@ -146,7 +135,7 @@ def build_market_risk_report(
             "annualized_volatility": annualized_volatility,
             "sharpe": sharpe,
             "sortino": sortino,
-            "max_drawdown": _max_drawdown(portfolio),
+            "max_drawdown": float(rolling_drawdown.min()),
             "historical_var": historical_var,
             "parametric_gaussian_var": gaussian_var,
             "cvar": cvar,

@@ -32,6 +32,14 @@ https://pypistats.org/packages/riskoptima
 
 RiskOptima is for research and educational use only. Its reports and scores are **not investment advice** or recommendations to buy, sell or hold any instrument. Models and third-party data may be incomplete or inaccurate; past performance does not guarantee future results. Independently verify inputs and results before making investment decisions.
 
+## What's New in 2.8.10
+
+- Drawdown objectives minimize positive losses, including losses on the first observation. [Notebook 09](09-portfolio_sophistication_report_demo.ipynb) walks through a 20% opening decline and checks the Sortino ratio across reports.
+- Stress scenarios validate exposure coverage before combining holdings. [Notebook 13](13-institutional_risk_engine_demo.ipynb) reconciles each position with the total portfolio change.
+- The rebalance planner double-checks infeasibility when the solver simplifies the trade constraints. [Notebook 15](15-cash_aware_portfolio_rebalancing.ipynb) shows how fees can put a purchase just outside the cash reserve.
+
+[Read the 2.8.10 release notes](https://github.com/JordiCorbilla/RiskOptima/blob/main/docs/RELEASE_NOTES_v2.8.10.md)
+
 ## What's New in 2.8.9
 
 - Backtest with `BacktestConfig(target_weight_mode="absolute")` to keep unallocated capital in cash. Transaction costs can reduce the cash balance.
@@ -487,7 +495,7 @@ The [cash-aware rebalancing notebook](15-cash_aware_portfolio_rebalancing.ipynb)
 Notebook setup cells do not upgrade RiskOptima automatically. In a fresh environment, install the desired release before opening Jupyter:
 
 ```bash
-python -m pip install "riskoptima==2.8.9" jupyter
+python -m pip install "riskoptima==2.8.10" jupyter
 python -m jupyter lab
 ```
 

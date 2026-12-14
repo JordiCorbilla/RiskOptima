@@ -204,3 +204,18 @@ The order exits at the next 108 close. [Regression tests](../tests/test_vix_timi
 | Missing execution quote | Shares stay unchanged when their quote is absent | $400 in A, $600 cash, target 80% B, A quote goes missing and resumes | Missing day holds $400 A and buys $400 B with $200 cash. When A resumes, sell A and buy the remaining $400 B. | Matched | 1e-10 absolute cash and 1e-12 turnover and weights | Pass |
 | Label alignment and cash conservation | Two independent share holdings plus residual cash | 40 generated allocations and final prices with targets and price columns in different orders | Equity equals independent sum of positions and cash. Weight ratios use the same equity denominator. | Matched | 1e-10 absolute money and 1e-12 weight | Pass |
 | Simultaneous legacy trades | Two $500 sleeves that gain 20% concurrently | $1,000, A rises from $100 to $120, B from $200 to $240 | Funded equity $1,200. Closed-trade index 1.21 from two weighted 10% trade returns. | Matched | Exact equity and 1e-12 absolute index | Pass |
+
+## 14 December 2026 — RiskOptima 2.8.10
+
+[Downside and stress tests](../tests/test_downside_and_stress.py) · [Whole-lot oracle](../tests/test_rebalance.py) · [Conventions and approximation limits](adr/0010-downside-and-stress-accounting.md)
+
+| Model or invariant | Reference | Input | Expected | Actual | Tolerance | Result |
+| --- | --- | --- | --- | --- | --- | --- |
+| CDaR, EDaR, RLDaR and MDD | Every positive weight in the losing asset creates a drawdown while the flat asset has none | $100, 40 periods, 20% decline on day one or two, both column orders | 0 weight in losing asset, $100 final wealth. Equal weights give $90. | 0, $100 and $90 | 1e-10 absolute weight and 1e-8 absolute wealth | Pass |
+| Opening wealth and ruin | Compound starting capital and divide by the running peak including time zero | First return −20% or −100%, then +5% and +10% | Drawdowns −0.2, −0.16, −0.076 or −1 throughout | Both paths matched. Portfolio table shows 20% or 100% maximum loss. | 1e-12 absolute | Pass |
+| Legacy drawdown | Decimal wealth and running maximum | 40 generated paths of 2–30 returns from −100% to +70% | Wealth divided by peak minus one at each step | All paths matched | 1e-12 absolute | Pass |
+| Annualized Sortino | Mean 0.005 times √4 divided by √(0.0002 / 4) | Quarterly +2%, −1%, +2%, −1%, zero hurdle | √2 | 1.414213562373 in both reports. Legacy and both reports also matched a scalar reference at the same frequency for 0% and 4% annual hurdles. | 1e-12 absolute | Pass |
+| Missing exposure | Independently value two positions | Two $100 assets, −10% shock, loadings 1 and absent or 1 and 0 | Reject missing B. Explicit zero gives $190 and −$10 P&L. | Named B and factor M, $190 and −$10 | Exact | Pass |
+| Direct and factor stress | $4,800 × (1.05 × 0.99 − 1) for gold plus −$1,000, −$456 and +$108 | $27,800, growth −10%, gold +5% | Gold +$189.60, net −$1,158.40, final $26,641.60 | +$189.60, −$1,158.40 and $26,641.60 | 1e-10 absolute | Pass |
+| Position reconciliation | Independent Decimal cash flows | 35 generated signed quantities, direct and factor shocks, reversed labels | Sum of position changes equals stressed value less base value | All matched | 1e-10 absolute | Pass |
+| Mixed fees and reserve | Enumerate whole shares. A single A is below 35%, two cost $6.006, three exceed cash. | $7 cash, two B at $2, A at $3, 10 bp on A and $1 per B order, 35–65% bands | Buy two A, $0.006 fee, $0.994 cash. A $1 reserve is infeasible. | Two A, $0.006, $0.994 and rejected at $1 reserve | Exact quantity and 1e-12 absolute money | Pass |

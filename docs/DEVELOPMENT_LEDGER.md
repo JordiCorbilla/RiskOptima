@@ -245,11 +245,46 @@ dislocation notebook completed all 11 analyses in live and synthetic
 modes. The wheel SHA-256 is
 `27bc236c83a28d403b7fa07dea1a4698df3bb65ce8ef5d64c7e3bcf0029f397c`.
 
+## 14 December 2026 — RiskOptima 2.8.10
+
+Corrected the sign of drawdown objectives, included opening wealth in the
+running peak and aligned downside deviation in both reports and the facade.
+Stress tests require complete exposures for shocked factors and sum P&L
+from the individual positions. See [ADR 0010](adr/0010-downside-and-stress-accounting.md),
+[reference cases](NUMERICAL_VALIDATION_LEDGER.md) and
+[release notes](RELEASE_NOTES_v2.8.10.md).
+
+The whole-lot property test also found a valid purchase rejected by
+HiGHS presolve with SciPy 1.18.1. The same model solved without presolve
+agreed with exhaustive enumeration. Retry infeasibility without presolve
+before reporting a failure. A permanent regression checks both sides of
+the cash boundary with no change to solver or verification tolerances.
+
+All 356 tests passed on Windows Python 3.11 and 3.12 and against the
+installed wheel on 3.12. Coverage was 80.1628% of lines and 68.5950%
+of branches. Both Ruff checks and mypy in each matching Python environment
+passed. All six Platform backend tests passed at `4c30d162` using the
+installed wheel. Remaining dependency warnings concern Seaborn colormaps
+and the Starlette test client.
+
+All 15 notebooks ran against the rebuilt wheel. Notebook 14 completed
+11 of 11 analyses in both live and synthetic modes. CI now checks version
+pins and executes offline Notebooks 09, 13 and 15 on Python 3.12.
+The wheel SHA-256 is
+`b65d1dc67eceb4f0957a585de38e1a6514ec36f119f699b368f112d13f8208e2`.
+
 ## Next outstanding item
 
-Audit availability timestamps and provenance across the backtest input
+For 2.8.11, require the inputs for each requested factor, sector and
+asset-class limit in both portfolio optimizers. Count sales of assets
+leaving the investment universe in turnover and include benchmark-only
+assets in tracking error. Verify against independent labeled examples
+before adding the proposed optimization diagnostics notebook.
+
+Then audit availability timestamps and provenance across the backtest input
 boundary. Start with synthetic as-of fixtures that distinguish observation
-time from the time a strategy could first see the data. Historical vendor
+time from the time a strategy could first see the data. Include factor
+covariance cutoffs and unexpected DataFrame metadata. Historical vendor
 publication and revision timing, intraday stop and profit ordering,
 Platform volatility label migration and coarse-grid accuracy near the
 stochastic volatility boundaries remain open.

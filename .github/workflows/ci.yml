@@ -34,7 +34,7 @@ jobs:
       - name: Lint Python
         run: |
           python -m ruff check --select E9,F63,F7,F82 riskoptima tests examples scripts
-          python -m ruff check riskoptima/optim/_forecast.py riskoptima/optim/rebalance.py riskoptima/risk/_tail.py tests/test_backtest_cash_targets.py tests/test_phase1_numerical_integrity.py tests/test_rebalance.py scripts
+          python -m ruff check riskoptima/optim/_forecast.py riskoptima/optim/rebalance.py riskoptima/risk/_tail.py riskoptima/risk/_performance.py tests/test_downside_and_stress.py tests/test_backtest_cash_targets.py tests/test_phase1_numerical_integrity.py tests/test_rebalance.py scripts
 
       - name: Run tests and enforce coverage
         run: |
@@ -43,3 +43,14 @@ jobs:
 
       - name: Build distribution artifacts
         run: python -m build
+
+      - name: Execute offline portfolio examples
+        if: matrix.python-version == '3.12'
+        env:
+          OPENBLAS_NUM_THREADS: "1"
+          OMP_NUM_THREADS: "1"
+        run: |
+          python -m pip install nbconvert ipykernel
+          python -m nbconvert --to notebook --execute --ExecutePreprocessor.kernel_name=python3 \
+            --ExecutePreprocessor.timeout=300 --output-dir="$RUNNER_TEMP/executed" \
+            09-*.ipynb 13-*.ipynb 15-*.ipynb
