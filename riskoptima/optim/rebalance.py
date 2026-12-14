@@ -84,8 +84,14 @@ def _minimum_cost_lots(lot_value, shares, lots, values, lower, upper, cash, nav,
     ]
 
     def solve(objective, rules):
-        return milp(objective, integrality=np.ones(4 * n), bounds=bounds, constraints=rules,
-                    options={"mip_rel_gap": 0.0})
+        options = {"mip_rel_gap": 0.0}
+        result = milp(objective, integrality=np.ones(4 * n), bounds=bounds, constraints=rules, options=options)
+        if result.status == 2:
+            # HiGHS presolve can discard a feasible whole-lot trade with mixed fees.
+            # Confirm infeasibility on the original model with the same tolerances.
+            return milp(objective, integrality=np.ones(4 * n), bounds=bounds, constraints=rules,
+                        options={**options, "presolve": False})
+        return result
 
     has_fees = np.any(cost > 0)
     objective = cost / cost.max() if has_fees else traded / lot_value.max()

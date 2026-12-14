@@ -41,6 +41,19 @@ def test_hold_and_cash_funded_purchases():
         plan_rebalance(holdings, 0, prices, target, tolerance=.02, allow_sells=False)
 
 
+def test_mixed_fees_preserve_feasible_whole_lot_purchase():
+    # One A is below 35% of post-fee NAV. Two cost 6.006 and leave B in band.
+    args = ({"A": 0, "B": 2}, 7, {"A": 3, "B": 2}, {"A": .5, "B": .5})
+    fees = dict(tolerance=.15, trade_cost_bps={"A": 10, "B": 0}, fixed_fee={"A": 0, "B": 1})
+    plan = plan_rebalance(*args, **fees)
+    assert plan.orders["quantity"].to_dict() == {"A": 2}
+    assert plan.total_cost == pytest.approx(.006, abs=1e-12, rel=0)
+    assert plan.cash_after == pytest.approx(.994, abs=1e-12, rel=0)
+    assert plan.turnover == pytest.approx(6 / 11, abs=1e-12, rel=0)
+    with pytest.raises(ValueError, match="No rebalance satisfies"):
+        plan_rebalance(*args, **fees, cash_reserve=1)
+
+
 def test_small_costs_are_funded_at_a_cash_boundary():
     plan = plan_rebalance(
         {"A": 60, "B": 80}, 0, {"A": 100, "B": 50}, {"A": .5, "B": .5},

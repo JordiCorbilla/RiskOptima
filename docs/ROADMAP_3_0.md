@@ -28,10 +28,24 @@ v2.8.2 corrects Merton pricing, event-time access, financial ML validation, cova
 [v2.8.7](RELEASE_NOTES_v2.8.7.md) covers legacy allocation alignment and period-start timing.
 [v2.8.8](RELEASE_NOTES_v2.8.8.md) adds cash-aware rebalancing and reconciles backtest trades with fees and slippage.
 [v2.8.9](RELEASE_NOTES_v2.8.9.md) adds explicit backtest cash allocations and distinguishes the legacy SMA trade index from funded portfolio equity.
+[v2.8.10](RELEASE_NOTES_v2.8.10.md) corrects drawdown objectives, opening losses, downside deviation and stress aggregation.
 
 The [development ledger](DEVELOPMENT_LEDGER.md) tracks the current checkpoint.
 The [numerical validation ledger](NUMERICAL_VALIDATION_LEDGER.md) records new
 reference results after v2.8.2.
+
+## Proposed checkpoints before 3.0
+
+| Target | Acceptance example |
+| --- | --- |
+| 2.8.11 | Reject requested factor, sector and asset-class limits when required inputs are missing. Include liquidated and benchmark-only holdings in turnover and tracking error. Show binding limits and independently calculated exposures in Notebook 19. |
+| 2.8.12 | Append future factor observations and verify that historical estimates stay unchanged. Show how publication delays and metadata affect walk-forward evaluation in Notebook 18. |
+| 2.9.0 | Compare no trade, cash-only and cost-constrained orders using the same prices, cash and reserve. Show changes in drift, risk and cost in Notebook 16. |
+| 2.9.1 | Reconcile lots, FX, commissions and executed trades to ending holdings and cash in Notebook 17. |
+| 2.9.2 | Verify Platform callers after consolidating shared computations. Align credit transition validation with sampling. |
+| 3.0.0-rc1 | Reproduce migration examples, independent numerical references and performance measurements against the candidate wheel. |
+
+Notebooks 16–19 are planned alongside their corresponding implementations.
 
 ## Phase 3 — release readiness
 

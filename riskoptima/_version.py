@@ -6,4 +6,4 @@
 # Description: Package version shared by public APIs and chart branding
 ###############################################################################
 
-__version__ = "2.8.9"
+__version__ = "2.8.10"

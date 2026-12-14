@@ -296,9 +296,9 @@ class RiskOptima:
         the previous peaks, and
         the percentage drawdown
         """
-        wealth_index = 1000 * (1 + return_series).cumprod()
-        previous_peaks = wealth_index.cummax()
-        drawdowns = (wealth_index - previous_peaks) / previous_peaks
+        from riskoptima.risk._performance import _wealth_path
+
+        wealth_index, previous_peaks, drawdowns = _wealth_path(return_series, initial=1000.0)
         return pd.DataFrame({
             "Wealth": wealth_index,
             "Previous Peak": previous_peaks,
@@ -1560,16 +1560,12 @@ class RiskOptima:
         :param float risk_free_rate: Annualized risk-free rate (e.g., yield on government bonds).
         :return: float Sortino Ratio (returns 0 if downside risk is zero).
         """
-        trading_days = RiskOptima.get_trading_days()
-        excess_returns = returns - (risk_free_rate / trading_days)
-        downside_returns = np.minimum(excess_returns, 0)
-        annualized_excess_return = np.mean(excess_returns) * trading_days
-        annualized_downside_std_dev = np.std(downside_returns) * np.sqrt(trading_days)
+        from riskoptima.risk._performance import _period_rate, _sortino
 
-        # Return 0 if downside standard deviation is zero
-        if (annualized_downside_std_dev == 0).all():  # Use `.all()` for Series comparison
-            return 0.0
-        return annualized_excess_return / annualized_downside_std_dev
+        trading_days = RiskOptima.get_trading_days()
+        values = np.asarray(returns, dtype=float).ravel()
+        excess = values[np.isfinite(values)] - _period_rate(risk_free_rate, trading_days)
+        return _sortino(excess, trading_days, zero_downside=0.0) if excess.size else np.nan
 
     @staticmethod
     def information_ratio(returns, benchmark_returns):

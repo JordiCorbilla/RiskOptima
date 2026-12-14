@@ -32,24 +32,46 @@ class StressResult:
     asset_pnl: pd.Series
 
 
+def _check_labels(labels: pd.Index, name: str) -> None:
+    missing = (any((codes < 0).any() for codes in labels.codes)
+               if isinstance(labels, pd.MultiIndex) else labels.hasnans)
+    if missing or not labels.is_unique:
+        raise ValueError(f"{name} must have unique, non-missing labels")
+
+
+def _require_finite(values: pd.Series, name: str) -> None:
+    invalid = ~np.isfinite(values.to_numpy(dtype=float, na_value=np.nan))
+    if invalid.any():
+        raise ValueError(f"{name} must be finite for assets {values.index[invalid].tolist()}")
+
+
 def apply_price_shock(prices, shocks: dict[str, float]) -> pd.Series:
     series = pd.Series(prices, dtype=float)
+    _check_labels(series.index, "prices")
+    _require_finite(series, "prices")
     shocked = series.copy()
     for asset, shock in shocks.items():
         if asset not in shocked.index:
             raise ValueError(f"price shock references unknown asset: {asset}")
         shocked.loc[asset] = shocked.loc[asset] * (1.0 + float(shock))
+    _require_finite(shocked, "shocked prices")
     return shocked
 
 
 def apply_factor_shock(exposures, factor_shocks: dict[str, float]) -> pd.Series:
     frame = pd.DataFrame(exposures).astype(float)
+    _check_labels(frame.index, "exposure assets")
+    _check_labels(frame.columns, "exposure factors")
     missing = [factor for factor in factor_shocks if factor not in frame.columns]
     if missing:
         raise ValueError(f"factor shocks reference unknown factors: {missing}")
     impact = pd.Series(0.0, index=frame.index)
     for factor, shock in factor_shocks.items():
+        _require_finite(frame[factor], f"exposures to {factor!r}")
+        if not np.isfinite(float(shock)):
+            raise ValueError(f"factor shock for {factor!r} must be finite")
         impact = impact + frame[factor] * float(shock)
+    _require_finite(impact, "factor impacts")
     return impact.rename("factor_return_shock")
 
 
@@ -59,22 +81,34 @@ def run_stress_scenario(
     scenario: StressScenario,
     factor_exposures=None,
 ) -> StressResult:
+    """Apply direct shocks, then relative factor shocks to the resulting prices.
+
+    Each held asset needs a finite exposure to every shocked factor.
+    A known zero exposure must be supplied explicitly.
+    """
     quantities = pd.Series(holdings, dtype=float)
-    price_series = pd.Series(prices, dtype=float).reindex(quantities.index)
-    if price_series.isna().any():
-        raise ValueError("prices must align with holdings")
+    _check_labels(quantities.index, "holdings")
+    _require_finite(quantities, "holdings")
+    price_series = pd.Series(prices, dtype=float)
+    _check_labels(price_series.index, "prices")
+    price_series = price_series.reindex(quantities.index)
     shocked_prices = apply_price_shock(price_series, scenario.price_shocks)
     if scenario.factor_shocks:
         if factor_exposures is None:
             raise ValueError("factor_exposures are required for factor shocks")
-        factor_returns = apply_factor_shock(pd.DataFrame(factor_exposures).reindex(quantities.index), scenario.factor_shocks)
+        exposures = pd.DataFrame(factor_exposures)
+        _check_labels(exposures.index, "exposure assets")
+        factor_returns = apply_factor_shock(exposures.reindex(quantities.index), scenario.factor_shocks)
         shocked_prices = shocked_prices * (1.0 + factor_returns)
     base_asset_values = quantities * price_series
     stressed_asset_values = quantities * shocked_prices
     asset_pnl = (stressed_asset_values - base_asset_values).rename("asset_pnl")
-    base_value = float(base_asset_values.sum())
-    stressed_value = float(stressed_asset_values.sum())
-    pnl = stressed_value - base_value
+    _require_finite(asset_pnl, "asset P&L")
+    base_value = float(base_asset_values.sum(skipna=False))
+    stressed_value = float(stressed_asset_values.sum(skipna=False))
+    pnl = float(asset_pnl.sum(skipna=False))
+    if not np.isfinite([base_value, stressed_value, pnl]).all():
+        raise ValueError("scenario totals must be finite")
     pnl_pct = pnl / base_value if base_value else np.nan
     return StressResult(
         scenario=scenario,
