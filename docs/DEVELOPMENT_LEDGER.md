@@ -273,15 +273,25 @@ pins and executes offline Notebooks 09, 13 and 15 on Python 3.12.
 The wheel SHA-256 is
 `b65d1dc67eceb4f0957a585de38e1a6514ec36f119f699b368f112d13f8208e2`.
 
+## 28 December 2026 — RiskOptima 2.8.11
+
+Both optimizers now require supporting data for exposure limits, report
+slack and include liquidations. Active risk covers both portfolios.
+See [the worked diagnostics](../19-portfolio_optimization_diagnostics.ipynb)
+and [release notes](RELEASE_NOTES_v2.8.11.md).
+
+All 369 tests passed on Python 3.11 and 3.12 and against the installed
+wheel on 3.12. Line coverage reached 80.4184% and branch coverage 69.1502%.
+All six Platform tests at `4c30d162` and all 16 notebooks passed.
+Notebook 14 completed 11/11 analyses live and offline. The wheel SHA-256 is
+`0c889c8efaf684044c34a4949a8be4773a97935a81453a4df9334053c034ae4e`.
+
 ## Next outstanding item
 
-For 2.8.11, require the inputs for each requested factor, sector and
-asset-class limit in both portfolio optimizers. Count sales of assets
-leaving the investment universe in turnover and include benchmark-only
-assets in tracking error. Verify against independent labeled examples
-before adding the proposed optimization diagnostics notebook.
+The independent review passes 20 of 23 checks. Factor history cutoffs,
+strategy metadata and credit transition validation remain open.
 
-Then audit availability timestamps and provenance across the backtest input
+Audit availability timestamps and provenance across the backtest input
 boundary. Start with synthetic as-of fixtures that distinguish observation
 time from the time a strategy could first see the data. Include factor
 covariance cutoffs and unexpected DataFrame metadata. Historical vendor

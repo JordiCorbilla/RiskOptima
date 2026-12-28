@@ -93,9 +93,14 @@ def factor_risk_contribution(weights, factor_exposures, factor_cov) -> pd.Series
 
 
 def tracking_error_contribution(weights, benchmark_weights, cov, percent: bool = False) -> pd.Series:
+    """Attribute active volatility across the union of portfolio and benchmark assets."""
     w = pd.Series(weights, dtype=float)
-    b = pd.Series(benchmark_weights, dtype=float).reindex(w.index).fillna(0.0)
-    active = w - b
+    b = pd.Series(benchmark_weights, dtype=float)
+    for vector in (w, b):
+        if not vector.index.is_unique or not np.isfinite(vector.to_numpy()).all():
+            raise ValueError("portfolio and benchmark weights must have unique labels and be finite")
+    assets = w.index.union(b.index, sort=False)
+    active = w.reindex(assets, fill_value=0.0) - b.reindex(assets, fill_value=0.0)
     contrib = component_volatility_contribution(active, cov, percent=False).rename("tracking_error_contribution")
     return contrib / contrib.sum() if percent else contrib
 

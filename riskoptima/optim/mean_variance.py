@@ -62,14 +62,24 @@ def _aligned_optional_frame(frame: Optional[pd.DataFrame], index: pd.Index, name
     return frame.reindex(index)
 
 
-def _aligned_optional_series(series, index: pd.Index, name: str):
+@dataclass(frozen=True)
+class _Turnover:
+    retained: np.ndarray
+    liquidation: float
+
+    def gross(self, weights):
+        return float(self.liquidation + np.abs(weights - self.retained).sum())
+
+
+def _turnover_basis(series, index: pd.Index):
     if series is None:
         return None
     series = pd.Series(series, dtype=float)
-    missing = [asset for asset in index if asset not in series.index]
-    if missing:
-        raise ValueError(f"{name} is missing assets: {missing}")
-    return series.reindex(index)
+    if not series.index.is_unique or not np.isfinite(series.to_numpy()).all():
+        raise ValueError("previous_weights must have unique asset labels and finite weights")
+    # Assets entering the universe start at zero. Assets leaving it end at zero.
+    liquidation = float(series[~series.index.isin(index)].abs().sum())
+    return _Turnover(series.reindex(index, fill_value=0.0).to_numpy(), liquidation)
 
 
 def _portfolio_metrics(weights, expected_returns, cov, risk_free_rate):
@@ -82,7 +92,7 @@ def _portfolio_metrics(weights, expected_returns, cov, risk_free_rate):
 
 def _build_constraints(
     constraints: Constraints,
-    previous_weights: Optional[pd.Series],
+    previous_weights: Optional[_Turnover],
     factor_exposures: Optional[pd.DataFrame],
     metadata: Optional[pd.DataFrame],
     allow_missing_factors: bool,
@@ -96,8 +106,11 @@ def _build_constraints(
     if constraints.turnover_limit is not None:
         if previous_weights is None:
             raise ValueError("previous_weights is required when turnover_limit is set")
-        prev = previous_weights.values.astype(float)
-        cons.append({"type": "ineq", "fun": lambda w, p=prev, lim=constraints.turnover_limit: lim - np.sum(np.abs(w - p))})
+        limit = constraints.turnover_limit
+        minimum = previous_weights.liquidation + abs(1.0 - previous_weights.retained.sum())
+        if not np.isfinite(limit) or limit < 0 or limit < minimum - 1e-12:
+            raise ValueError(f"turnover_limit must be finite and at least {minimum:.12g} including liquidations")
+        cons.append({"type": "ineq", "fun": lambda w: limit - previous_weights.gross(w)})
     cons += exposure_constraint_func(factor_exposures, constraints.factor_bounds, allow_missing_factors)
     cons += category_constraint_func(metadata, "sector", constraints.sector_bounds)
     cons += category_constraint_func(metadata, "asset_class", constraints.asset_class_bounds)
@@ -109,10 +122,11 @@ def _active_constraints(weights, constraints: Constraints, previous_weights=None
         "gross_leverage": float(np.sum(np.abs(weights))),
     }
     if previous_weights is not None:
-        active["turnover"] = float(np.sum(np.abs(weights - previous_weights.values)))
+        active["turnover"] = previous_weights.gross(weights)
+        active["liquidation_turnover"] = previous_weights.liquidation
     if factor_exposures is not None and constraints.factor_bounds:
         active["factor_exposures"] = {
-            factor: float(np.dot(weights, factor_exposures[factor].values))
+            factor: float(np.dot(weights, factor_exposures[factor].to_numpy(dtype=float)))
             for factor in constraints.factor_bounds
             if factor in factor_exposures.columns
         }
@@ -129,9 +143,33 @@ def _active_constraints(weights, constraints: Constraints, previous_weights=None
     return active
 
 
+def _constraint_checks(active, constraints):
+    """Report achieved exposures and distance to the nearest requested bound."""
+    checks = []
+
+    def check(kind, name, value, lower, upper):
+        slack = None if value is None else min(value - lower, upper - value)
+        if slack is not None and (not np.isfinite(slack) or slack < -1e-8):
+            raise ValueError(f"Solver violated {kind} limit for {name}: {value} outside [{lower}, {upper}]")
+        checks.append(dict(kind=kind, name=name, lower=lower, upper=upper, value=value, slack=slack,
+                           status="skipped" if slack is None else "binding" if slack <= 1e-8 else "within"))
+
+    for kind, limits, key in (
+        ("factor", constraints.factor_bounds, "factor_exposures"),
+        ("sector", constraints.sector_bounds, "sector_weights"),
+        ("asset_class", constraints.asset_class_bounds, "asset_class_weights"),
+    ):
+        for name, (lower, upper) in limits.items():
+            check(kind, name, active[key].get(name), lower, upper)
+    if constraints.turnover_limit is not None:
+        check("turnover", "gross", active["turnover"], 0.0, constraints.turnover_limit)
+    return checks
+
+
 def _format_result(result, objective, expected_returns, cov, risk_free_rate, constraints, previous_weights, factor_exposures, metadata):
     weights = pd.Series(result.x, index=expected_returns.index)
     ret, vol, sharpe = _portfolio_metrics(weights.values, expected_returns, cov, risk_free_rate)
+    active = _active_constraints(weights.values, constraints, previous_weights, factor_exposures, metadata)
     return OptimizationResult(
         weights=weights,
         objective=objective,
@@ -140,8 +178,9 @@ def _format_result(result, objective, expected_returns, cov, risk_free_rate, con
         sharpe=sharpe,
         success=bool(result.success),
         message=str(result.message),
-        diagnostics={"nit": getattr(result, "nit", None), "fun": float(result.fun) if np.isfinite(result.fun) else result.fun},
-        active_constraints=_active_constraints(weights.values, constraints, previous_weights, factor_exposures, metadata),
+        diagnostics={"nit": getattr(result, "nit", None), "fun": float(result.fun) if np.isfinite(result.fun) else result.fun,
+                     "constraint_checks": _constraint_checks(active, constraints)},
+        active_constraints=active,
     )
 
 
@@ -168,7 +207,7 @@ def optimize_max_sharpe(
     expected_returns, cov = _validate_inputs(expected_returns, cov)
     factor_exposures = _aligned_optional_frame(factor_exposures, expected_returns.index, "factor_exposures")
     metadata = _aligned_optional_frame(metadata, expected_returns.index, "metadata")
-    previous_weights = _aligned_optional_series(previous_weights, expected_returns.index, "previous_weights")
+    previous_weights = _turnover_basis(previous_weights, expected_returns.index)
     n = expected_returns.shape[0]
     init_guess = np.repeat(1 / n, n)
     bounds = constraints.bounds(n)
@@ -212,7 +251,7 @@ def optimize_min_variance(
     expected_returns, cov = _validate_inputs(expected_returns, cov)
     factor_exposures = _aligned_optional_frame(factor_exposures, expected_returns.index, "factor_exposures")
     metadata = _aligned_optional_frame(metadata, expected_returns.index, "metadata")
-    previous_weights = _aligned_optional_series(previous_weights, expected_returns.index, "previous_weights")
+    previous_weights = _turnover_basis(previous_weights, expected_returns.index)
     n = cov.shape[0]
     init_guess = np.repeat(1 / n, n)
     bounds = constraints.bounds(n)

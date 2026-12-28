@@ -219,3 +219,15 @@ The order exits at the next 108 close. [Regression tests](../tests/test_vix_timi
 | Direct and factor stress | $4,800 × (1.05 × 0.99 − 1) for gold plus −$1,000, −$456 and +$108 | $27,800, growth −10%, gold +5% | Gold +$189.60, net −$1,158.40, final $26,641.60 | +$189.60, −$1,158.40 and $26,641.60 | 1e-10 absolute | Pass |
 | Position reconciliation | Independent Decimal cash flows | 35 generated signed quantities, direct and factor shocks, reversed labels | Sum of position changes equals stressed value less base value | All matched | 1e-10 absolute | Pass |
 | Mixed fees and reserve | Enumerate whole shares. A single A is below 35%, two cost $6.006, three exceed cash. | $7 cash, two B at $2, A at $3, 10 bp on A and $1 per B order, 35–65% bands | Buy two A, $0.006 fee, $0.994 cash. A $1 reserve is infeasible. | Two A, $0.006, $0.994 and rejected at $1 reserve | Exact quantity and 1e-12 absolute money | Pass |
+
+## 28 December 2026 — Optimizer diagnostics and active risk
+
+[Independent tests](../tests/test_optimizer_diagnostics.py) · [Notebook 19](../19-portfolio_optimization_diagnostics.ipynb)
+
+| Model or invariant | Reference | Input | Expected | Actual | Tolerance | Result |
+| --- | --- | --- | --- | --- | --- | --- |
+| Minimum variance | Differentiate 0.04w² + 0.09(1−w)² | Independent A and B | A 9/13 | 0.6923076923 | 1e-10 absolute | Pass |
+| Both optimizers | Equal positive expected returns, constrained minimum at upper bound | A capped at 10% separately by factor, sector and class | 10% A or reject absent inputs | 10% and all six missing inputs rejected | 1e-9 absolute | Pass |
+| Gross turnover | Sell C and reinvest its entire weight | 50% A, 50% C into A and B | Reject 60%, accept 100% | 100%, including 50% liquidation | 1e-10 absolute | Pass |
+| Tracking error | Square root of 0.04 + 0.09 | A versus B | 0.3605551275464 | 0.3605551275464 | 1e-12 absolute | Pass |
+| Active contributions | Expand the two-asset covariance product by hand | 50 generated cases with changing correlation and asset order | Components sum to active volatility, shares sum to one | All matched | 1e-12 absolute | Pass |
