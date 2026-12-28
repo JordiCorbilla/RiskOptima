@@ -1,5 +1,7 @@
 """Shared performance measures for simple returns in chronological order."""
 
+from dataclasses import dataclass
+
 import numpy as np
 import pandas as pd
 
@@ -26,3 +28,25 @@ def _sortino(excess, periods_per_year: int, *, zero_downside: float = np.nan) ->
     if downside == 0:
         return zero_downside
     return float(np.mean(values) * np.sqrt(periods_per_year) / downside)
+
+
+@dataclass(frozen=True)
+class _Performance:
+    total_return: float
+    annualized_return: float
+    annualized_volatility: float
+    sharpe: float
+    sortino: float
+    drawdown: pd.Series
+
+
+def _performance_summary(returns: pd.Series, periods_per_year: int, risk_free_rate: float) -> _Performance:
+    """Shared report convention for clean, chronologically ordered decimal returns."""
+    hurdle = _period_rate(risk_free_rate, periods_per_year)
+    wealth, _, drawdown = _wealth_path(returns)
+    terminal = float(wealth.iloc[-1])
+    annualized = terminal ** (periods_per_year / len(returns)) - 1.0
+    volatility = float(returns.std(ddof=0) * np.sqrt(periods_per_year))
+    excess = returns - hurdle
+    sharpe = float(excess.mean() * periods_per_year / volatility) if volatility else np.nan
+    return _Performance(terminal - 1.0, annualized, volatility, sharpe, _sortino(excess, periods_per_year), drawdown)

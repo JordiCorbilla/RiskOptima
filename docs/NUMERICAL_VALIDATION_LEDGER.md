@@ -266,3 +266,13 @@ The order exits at the next 108 close. [Regression tests](../tests/test_vix_timi
 | Partial fills | 4 × 100 + 5 × 99.20 − 3 − 15 × 50.20 − 1 | Two sale fills and one partial purchase | 139 cash, 9989 marked NAV, 23 gain, one B outstanding | All matched | Exact quantity and 1e-10 absolute money | Pass |
 | Empty orders | Initial 60/40 weights on 10 percentage point bands | No cash, target 50/50 | No orders | Empty order frame | Exact | Pass |
 | FX and lot conservation | Independent Decimal ledger | 30 generated quantities and spot rates | Final cash plus positions equals NAV and lot balances match shares | All matched | Exact shares and 1e-10 absolute money | Pass |
+
+## 2.9.2 | Shared reports and Platform
+
+| Model | Reference | Input | Expected | Actual | Tolerance | Result |
+|---|---|---|---|---|---|---|
+| Annual growth and volatility | Compounded product and population SD times sqrt(4) | Quarterly +2%, -1%, repeated twice | 0.01969604 and 0.03 | 0.01969604 and 0.03 | 1e-12 absolute | Pass |
+| Sharpe and Sortino | Arithmetic mean divided by SD or downside RMS times 2 | Same path, zero hurdle | 2/3 and sqrt(2) | 0.666666666667 and 1.414213562373 | 1e-12 absolute | Pass |
+| Drawdown | Wealth divided by running peak | Same path | -0.01 decimal and 1 percent loss | -0.01 and 1 | 1e-12 absolute | Pass |
+| Platform peak | 0.9 x 1.01 x 0.99 - 1 | -10%, +1%, -1%, +2% | -0.10009 | -0.10009000000000001 | 1e-12 absolute | Pass |
+| Platform beta | 0.75 x 2 - 0.25 | Reversed labels | 1.25 | 1.25 | 1e-12 absolute | Pass |

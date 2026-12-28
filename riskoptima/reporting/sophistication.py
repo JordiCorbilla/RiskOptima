@@ -15,7 +15,7 @@ from typing import Sequence
 import numpy as np
 import pandas as pd
 
-from riskoptima.risk._performance import _period_rate, _sortino, _wealth_path
+from riskoptima.risk._performance import _performance_summary, _wealth_path
 from riskoptima.risk._tail import _empirical_expected_shortfall
 from scipy.optimize import minimize
 from scipy.special import logsumexp
@@ -124,19 +124,12 @@ def _metric_table(
     var_confidence: float,
 ) -> pd.DataFrame:
     rows = {}
-    rf_per_period = _period_rate(risk_free_rate, periods_per_year)
     for label, series in portfolio_returns.items():
         clean = series.dropna()
-        wealth, _, drawdown = _wealth_path(clean)
-        total_return = wealth.iloc[-1] - 1.0
-        annual_return = wealth.iloc[-1] ** (periods_per_year / len(clean)) - 1.0
-        annual_vol = clean.std(ddof=0) * np.sqrt(periods_per_year)
-        max_drawdown = abs(float(drawdown.min()))
-        max_dd_duration = _max_drawdown_duration(drawdown)
-        excess = clean - rf_per_period
-        sharpe = excess.mean() * periods_per_year / annual_vol if annual_vol else np.nan
-        sortino = _sortino(excess, periods_per_year)
-        calmar = annual_return / max_drawdown if max_drawdown else np.nan
+        summary = _performance_summary(clean, periods_per_year, risk_free_rate)
+        max_drawdown = abs(float(summary.drawdown.min()))
+        max_dd_duration = _max_drawdown_duration(summary.drawdown)
+        calmar = summary.annualized_return / max_drawdown if max_drawdown else np.nan
         losses = -clean
         var_value = float(np.quantile(losses, var_confidence))
         pos = clean[clean > 0]
@@ -150,15 +143,15 @@ def _metric_table(
             "Start": clean.index[0],
             "End": clean.index[-1],
             "Period": clean.index[-1] - clean.index[0] if hasattr(clean.index, "__sub__") else len(clean),
-            "Total Return [%]": total_return * 100.0,
-            "Annualized Return [%]": annual_return * 100.0,
-            "Annualized Volatility [%]": annual_vol * 100.0,
+            "Total Return [%]": summary.total_return * 100.0,
+            "Annualized Return [%]": summary.annualized_return * 100.0,
+            "Annualized Volatility [%]": summary.annualized_volatility * 100.0,
             "Max Drawdown [%]": max_drawdown * 100.0,
             "Max Drawdown Duration": max_dd_duration,
-            "Sharpe Ratio": sharpe,
+            "Sharpe Ratio": summary.sharpe,
             "Calmar Ratio": calmar,
             "Omega Ratio": omega,
-            "Sortino Ratio": sortino,
+            "Sortino Ratio": summary.sortino,
             "Skew": clean.skew(),
             "Kurtosis": clean.kurtosis(),
             "Tail Ratio": tail_ratio,

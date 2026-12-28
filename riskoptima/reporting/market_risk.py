@@ -11,13 +11,13 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from riskoptima.risk._performance import _period_rate, _sortino, _wealth_path
+from riskoptima.risk._performance import _performance_summary, _wealth_path
 from riskoptima.risk._tail import _empirical_expected_shortfall
 from scipy.stats import norm
 
 from riskoptima.branding import add_riskoptima_signature
 from riskoptima.core import RiskReport
-from riskoptima.volatility import historical_volatility, rolling_volatility
+from riskoptima.volatility import rolling_volatility
 
 
 def _validated_weights(weights, columns) -> pd.Series:
@@ -80,15 +80,7 @@ def build_market_risk_report(
     if (portfolio < -1).any():
         raise ValueError("simple returns cannot be less than -100%")
 
-    rf_per_period = _period_rate(risk_free_rate, periods_per_year)
-    excess = portfolio - rf_per_period
-    terminal_wealth = float((1.0 + portfolio).prod())
-    annualized_return = -1.0 if terminal_wealth == 0 else float(
-        terminal_wealth ** (periods_per_year / len(portfolio)) - 1.0
-    )
-    annualized_volatility = historical_volatility(portfolio, periods_per_year=periods_per_year)
-    sharpe = float((excess.mean() * periods_per_year) / annualized_volatility) if annualized_volatility else np.nan
-    sortino = _sortino(excess, periods_per_year)
+    summary = _performance_summary(portfolio, periods_per_year, risk_free_rate)
 
     historical_var = {}
     gaussian_var = {}
@@ -127,14 +119,14 @@ def build_market_risk_report(
             )
 
     rolling_vol = rolling_volatility(portfolio, window=rolling_window, periods_per_year=periods_per_year)
-    rolling_drawdown = _rolling_drawdown(portfolio)
+    rolling_drawdown = summary.drawdown.rename("rolling_drawdown")
 
     return RiskReport(
         metrics={
-            "annualized_return": annualized_return,
-            "annualized_volatility": annualized_volatility,
-            "sharpe": sharpe,
-            "sortino": sortino,
+            "annualized_return": summary.annualized_return,
+            "annualized_volatility": summary.annualized_volatility,
+            "sharpe": summary.sharpe,
+            "sortino": summary.sortino,
             "max_drawdown": float(rolling_drawdown.min()),
             "historical_var": historical_var,
             "parametric_gaussian_var": gaussian_var,
