@@ -32,6 +32,14 @@ https://pypistats.org/packages/riskoptima
 
 RiskOptima is for research and educational use only. Its reports and scores are **not investment advice** or recommendations to buy, sell or hold any instrument. Models and third-party data may be incomplete or inaccurate; past performance does not guarantee future results. Independently verify inputs and results before making investment decisions.
 
+## What's New in 2.9.1
+
+[Notebook 17](17-tax_lots_fx_and_execution.ipynb) follows a two-currency portfolio from orders to execution. Compare FIFO and highest-cost sales, inspect FX charges and commissions, then identify a partially filled purchase.
+
+- Use `riskoptima.optim.plan_lot_rebalance` with acquisition lots, local prices and exchange rates expressed as units of base currency per local unit.
+- Pass cumulative signed fills to `riskoptima.optim.reconcile_fills`. Inspect outstanding quantities, remaining lots, base-currency cash, reserve shortfall and marked account value.
+- The model assumes immediate conversion into one cash balance. Lot gains are pre-tax estimates. It does not calculate tax liability, settlement delays or separate currency balances.
+
 ## What's New in 2.9.0
 
 [Notebook 16](16-portfolio_rebalance_decision.ipynb) compares holding, buying from cash and selling to fund purchases. Each comparison starts with the same positions and cash. Check allocation drift, annual volatility, target tracking error, fees and remaining cash before inspecting the orders.
@@ -518,14 +526,14 @@ See `12-volatility_toolkit_demo.ipynb` for a reproducible notebook.
 
 ## Notebooks
 
-Run notebooks from the repository root so local sample paths and the checkout resolve consistently. Notebooks `01`, `04`, `08` through `13`, `15`, `16`, `18` and `19` are deterministic. Notebooks `02`, `03`, `05`, `06`, `07`, and `14` demonstrate live Yahoo Finance workflows and therefore require network access and may be affected by upstream data availability. Notebook `14` also supports explicitly synthetic offline execution with `RISKOPTIMA_DEMO_LIVE=0`.
+Run notebooks from the repository root so local sample paths and the checkout resolve consistently. Notebooks `01`, `04`, `08` through `13`, `15`, `16`, `17`, `18` and `19` are deterministic. Notebooks `02`, `03`, `05`, `06`, `07`, and `14` demonstrate live Yahoo Finance workflows and therefore require network access and may be affected by upstream data availability. Notebook `14` also supports explicitly synthetic offline execution with `RISKOPTIMA_DEMO_LIVE=0`.
 
 The [cash-aware rebalancing notebook](15-cash_aware_portfolio_rebalancing.ipynb) compares holding, using a cash contribution for buys, and selling to fund a minimum-cost rebalance.
 
 Notebook setup cells do not upgrade RiskOptima automatically. In a fresh environment, install the desired release before opening Jupyter:
 
 ```bash
-python -m pip install "riskoptima==2.9.0" jupyter
+python -m pip install "riskoptima==2.9.1" jupyter
 python -m jupyter lab
 ```
 
