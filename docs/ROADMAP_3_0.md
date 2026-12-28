@@ -38,14 +38,14 @@ reference results after v2.8.2.
 
 | Target | Acceptance example |
 | --- | --- |
-| 2.8.11 | Reject requested factor, sector and asset-class limits when required inputs are missing. Include liquidated and benchmark-only holdings in turnover and tracking error. Show binding limits and independently calculated exposures in Notebook 19. |
+| [2.8.11](RELEASE_NOTES_v2.8.11.md) completed | Reject requested factor, sector and asset-class limits when required inputs are missing. Include liquidated and benchmark-only holdings in turnover and tracking error. Show binding limits and independently calculated exposures in Notebook 19. |
 | 2.8.12 | Append future factor observations and verify that historical estimates stay unchanged. Show how publication delays and metadata affect walk-forward evaluation in Notebook 18. |
 | 2.9.0 | Compare no trade, cash-only and cost-constrained orders using the same prices, cash and reserve. Show changes in drift, risk and cost in Notebook 16. |
 | 2.9.1 | Reconcile lots, FX, commissions and executed trades to ending holdings and cash in Notebook 17. |
 | 2.9.2 | Verify Platform callers after consolidating shared computations. Align credit transition validation with sampling. |
 | 3.0.0-rc1 | Reproduce migration examples, independent numerical references and performance measurements against the candidate wheel. |
 
-Notebooks 16–19 are planned alongside their corresponding implementations.
+[Notebook 19](../19-portfolio_optimization_diagnostics.ipynb) is available. Notebooks 16–18 are planned alongside their corresponding implementations.
 
 ## Phase 3 — release readiness
 
