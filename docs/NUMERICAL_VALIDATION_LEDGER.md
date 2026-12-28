@@ -231,3 +231,15 @@ The order exits at the next 108 close. [Regression tests](../tests/test_vix_timi
 | Gross turnover | Sell C and reinvest its entire weight | 50% A, 50% C into A and B | Reject 60%, accept 100% | 100%, including 50% liquidation | 1e-10 absolute | Pass |
 | Tracking error | Square root of 0.04 + 0.09 | A versus B | 0.3605551275464 | 0.3605551275464 | 1e-12 absolute | Pass |
 | Active contributions | Expand the two-asset covariance product by hand | 50 generated cases with changing correlation and asset order | Components sum to active volatility, shares sum to one | All matched | 1e-12 absolute | Pass |
+
+## 28 December 2026 — Historical availability and credit validation
+
+[Regression tests](../tests/test_point_in_time.py) · [Notebook 18](../18-point_in_time_walk_forward.ipynb)
+
+| Model or invariant | Reference | Input | Expected | Actual | Tolerance | Result |
+| --- | --- | --- | --- | --- | --- | --- |
+| Factor cutoff | Four squared 1% deviations divided by three | Unit loading, two future ±10% shocks, trailing missing asset dates | 0.0001333333333 daily and 0.0336 annual at 252 | Both matched | 1e-12 absolute | Pass |
+| Revision selection | Chronological scalar scan | 35 generated histories and cutoffs with input order reversed | Last published row strictly before decision for each observation | All matched | Exact | Pass |
+| Walk-forward execution | Buy one share at 100 then sell at 121 | Initial 100, positive release Jan 3, revision Jan 5, daily UTC fills | 100, 100, 100, 110, 121, 121 | 100, 100, 100, 110, 121, 121 | 1e-12 absolute | Pass |
+| Strategy history | Enumerate prior quotes | Three closes 100, 105, 110 with complete path in attrs | Empty, [100], [100,105], no attrs | All matched | Exact | Pass |
+| Credit row mass | Absolute distance from one | Deviations ±5e-6, ±2e-8, +5e-9 | Reject first four, sample last reproducibly | All matched | 1e-8 absolute, zero relative | Pass |

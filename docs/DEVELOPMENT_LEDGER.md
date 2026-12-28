@@ -286,15 +286,28 @@ All six Platform tests at `4c30d162` and all 16 notebooks passed.
 Notebook 14 completed 11/11 analyses live and offline. The wheel SHA-256 is
 `0c889c8efaf684044c34a4949a8be4773a97935a81453a4df9334053c034ae4e`.
 
+## 28 December 2026 — RiskOptima 2.8.12
+
+[Notebook 18](../18-point_in_time_walk_forward.ipynb) replays a delayed
+release, a revision and a historical factor fit. Snapshot selection
+preserves source columns and clears arbitrary attributes. The credit
+validator now uses an absolute tolerance matching the sampling contract.
+See [ADR 0011](adr/0011-point-in-time-inputs.md) and the
+[validation ledger](NUMERICAL_VALIDATION_LEDGER.md).
+
+All 23 local review cases passed against the installed wheel. All 380 tests
+passed on Windows Python 3.11 and 3.12 and against the wheel on 3.12.
+Coverage reached 80.4230% of lines and 69.2618% of branches. All 17 notebooks
+ran against the wheel, with 11/11 live and synthetic analyses in Notebook 14.
+Six Platform backend tests passed at 4c30d162. Dependency warnings remain
+in Seaborn and Starlette. The wheel SHA-256 is
+`1d476d76d792b6b3c7d4e15c3556b33fe9e33883ca4010190608b3ab89430948`.
+
 ## Next outstanding item
 
-The independent review passes 20 of 23 checks. Factor history cutoffs,
-strategy metadata and credit transition validation remain open.
-
-Audit availability timestamps and provenance across the backtest input
-boundary. Start with synthetic as-of fixtures that distinguish observation
-time from the time a strategy could first see the data. Include factor
-covariance cutoffs and unexpected DataFrame metadata. Historical vendor
-publication and revision timing, intraday stop and profit ordering,
-Platform volatility label migration and coarse-grid accuracy near the
-stochastic volatility boundaries remain open.
+For 2.9.0 compare holding, cash-funded trades and cost-constrained rebalancing
+with identical starting cash, prices, costs and reserves. Reconcile pre- and
+post-trade drift, risk and cash in Notebook 16. Historical vendor release
+and revision timestamps remain unverified. Intraday stop and profit ordering,
+Platform volatility label migration and stochastic volatility accuracy near
+boundaries remain open.

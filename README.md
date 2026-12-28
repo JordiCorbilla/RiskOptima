@@ -32,6 +32,10 @@ https://pypistats.org/packages/riskoptima
 
 RiskOptima is for research and educational use only. Its reports and scores are **not investment advice** or recommendations to buy, sell or hold any instrument. Models and third-party data may be incomplete or inaccurate; past performance does not guarantee future results. Independently verify inputs and results before making investment decisions.
 
+## What's New in 2.8.12
+
+[Notebook 18](18-point_in_time_walk_forward.ipynb) uses delayed releases and revisions to show exactly what a strategy could see. Use `riskoptima.backtest.as_of_observations` with a single series of timestamped releases. Strategy history excludes DataFrame attributes, factor covariance stops at the last observed asset date, and credit transition validation applies an absolute row-sum tolerance.
+
 ## What's New in 2.8.11
 
 Both portfolio optimizers check requested exposures before solving. With `return_result=True`, inspect `result.diagnostics["constraint_checks"]` for achieved exposures, remaining room and binding limits. Turnover includes liquidations and tracking error includes benchmark-only holdings.
@@ -494,14 +498,14 @@ See `12-volatility_toolkit_demo.ipynb` for a reproducible notebook.
 
 ## Notebooks
 
-Run notebooks from the repository root so local sample paths and the checkout resolve consistently. Notebooks `01`, `04`, `08` through `13`, `15` and `19` are deterministic. Notebooks `02`, `03`, `05`, `06`, `07`, and `14` demonstrate live Yahoo Finance workflows and therefore require network access and may be affected by upstream data availability. Notebook `14` also supports explicitly synthetic offline execution with `RISKOPTIMA_DEMO_LIVE=0`.
+Run notebooks from the repository root so local sample paths and the checkout resolve consistently. Notebooks `01`, `04`, `08` through `13`, `15`, `18` and `19` are deterministic. Notebooks `02`, `03`, `05`, `06`, `07`, and `14` demonstrate live Yahoo Finance workflows and therefore require network access and may be affected by upstream data availability. Notebook `14` also supports explicitly synthetic offline execution with `RISKOPTIMA_DEMO_LIVE=0`.
 
 The [cash-aware rebalancing notebook](15-cash_aware_portfolio_rebalancing.ipynb) compares holding, using a cash contribution for buys, and selling to fund a minimum-cost rebalance.
 
 Notebook setup cells do not upgrade RiskOptima automatically. In a fresh environment, install the desired release before opening Jupyter:
 
 ```bash
-python -m pip install "riskoptima==2.8.11" jupyter
+python -m pip install "riskoptima==2.8.12" jupyter
 python -m jupyter lab
 ```
 
