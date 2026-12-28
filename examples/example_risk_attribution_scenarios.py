@@ -41,4 +41,11 @@ def main():
 
 
 if __name__ == "__main__":
+    if __package__:
+        from .fund_portfolio import print_case
+    else:
+        from fund_portfolio import print_case
+
+    print_case(13)
+
     main()

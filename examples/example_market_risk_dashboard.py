@@ -6,7 +6,6 @@
 # Description: Market risk dashboard example
 ###############################################################################
 
-import pandas as pd
 import matplotlib.pyplot as plt
 from pathlib import Path
 import sys
@@ -21,34 +20,15 @@ from riskoptima.reporting import (
     plot_var_cvar_distribution,
 )
 from riskoptima.branding import add_riskoptima_signature
-from riskoptima.data import load_sample_market_returns
-
-
-def _sample_returns():
-    try:
-        import yfinance as yf
-
-        prices = yf.download(
-            ["SPY", "QQQ", "TLT", "GLD"],
-            period="2y",
-            progress=False,
-            auto_adjust=True,
-        )["Close"]
-        returns = prices.pct_change().dropna()
-        if not returns.empty:
-            return returns
-    except Exception:
-        pass
-
-    return load_sample_market_returns().rename(
-        columns={"Equity": "SPY", "Quality": "QQQ", "Duration": "TLT", "Gold": "GLD"}
-    )
+from examples.fund_portfolio import allocation, scenario
+import os
 
 
 if __name__ == "__main__":
-    returns = _sample_returns()
-    weights = pd.Series({"SPY": 0.45, "QQQ": 0.25, "TLT": 0.20, "GLD": 0.10})
-    benchmark = returns["SPY"]
+    returns = scenario()
+    weights, label = allocation(os.getenv("RISKOPTIMA_WEIGHTS"))
+    print(label, "| synthetic GBP returns | equal-weight benchmark")
+    benchmark = returns.mean(axis=1)
 
     report = build_market_risk_report(returns, weights=weights, benchmark_returns=benchmark)
     metrics = report.metrics
@@ -63,7 +43,7 @@ if __name__ == "__main__":
     plot_rolling_volatility(portfolio_returns, ax=axes[0, 1], add_signature=False)
     plot_var_cvar_distribution(portfolio_returns, confidence=0.99, ax=axes[1, 0], add_signature=False)
     plot_correlation_heatmap(returns, ax=axes[1, 1], add_signature=False)
-    fig.suptitle("RiskOptima Market Risk Dashboard")
+    fig.suptitle("RiskOptima | Synthetic GBP fund portfolio")
     add_riskoptima_signature(fig, y=0.01)
     fig.tight_layout(rect=(0, 0.03, 1, 0.96))
     plt.show()

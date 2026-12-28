@@ -15,7 +15,7 @@ import matplotlib.pyplot as plt
 import pandas as pd
 
 from riskoptima.branding import add_riskoptima_signature
-from riskoptima.data import load_sample_market_returns
+from examples.fund_portfolio import allocation, scenario
 from riskoptima.reporting import (
     build_market_risk_report,
     plot_correlation_heatmap,
@@ -44,14 +44,21 @@ def main():
     if uploaded is not None:
         returns = pd.read_csv(uploaded, index_col=0, parse_dates=True)
     else:
-        returns = load_sample_market_returns()
+        returns = scenario()
+        snapshot = st.sidebar.file_uploader("Fund weights CSV (optional)", type=["csv"])
+        try:
+            initial, label = allocation(snapshot)
+        except ValueError as error:
+            st.error(str(error))
+            return
+        st.caption(f"{label} | Synthetic GBP returns | Equal-weight benchmark")
 
     st.sidebar.caption("Weights are normalized automatically.")
     weights = []
     for col in returns.columns:
-        weights.append(st.sidebar.number_input(col, min_value=0.0, value=1.0 / len(returns.columns), step=0.05))
+        weights.append(st.sidebar.number_input(col, min_value=0.0, value=float(initial[col]) if uploaded is None else 1.0 / len(returns.columns), step=0.01, key=f"{col}-{initial[col] if uploaded is None else 0}"))
 
-    report = build_market_risk_report(returns, weights=weights, benchmark_returns=returns.iloc[:, 0])
+    report = build_market_risk_report(returns, weights=weights, benchmark_returns=returns.mean(axis=1) if uploaded is None else returns.iloc[:, 0])
     metrics = report.metrics
 
     kpi_cols = st.columns(4)

@@ -339,10 +339,17 @@ test still requires a 2.8 version prefix. A separate check verified
 2.9.1 version reporting, JSON serialization, error classifications and
 null price handling on the relevant single and multiple instrument paths.
 
+## 2026-12-28 | 2.9.2 shared reporting and Platform
+
+Consolidated path statistics without changing report schemas. Notebook 09 checks the five shared metrics. All 19 notebooks ran against the installed wheel, including 11/11 live and synthetic dislocation analyses. Executed all additional fund panels separately with both equal and historical weights. Local account inputs and results are excluded from Git.
+
+405 tests passed on Windows Python 3.11 and 3.12 and against the installed wheel before the two additional fund tests. Both new tests, 23 independent checks and three notebook checks also passed. Line coverage 4781/5912 and branch coverage 1251/1796. Ruff and mypy passed. Platform passed nine backend tests, eight UI tests and a frontend build. Contract fixtures exercise synthetic data, without deploying Platform.
+
+Wheel SHA256 4d14b24a0717b1eea6c91b1d00945e7077fe76787d4608b46ab22c4de3405fcd
+
 ## Next outstanding item
 
-For 2.9.2 consolidate shared computations with Platform compatibility
-fixtures. Coordinate the downstream version check. Vendor revision dates,
+For 3.0.0-rc1 run migration, compatibility, independent reference and performance checks against the candidate wheel. Vendor revision dates,
 intraday exit ordering and stochastic volatility accuracy near model
 boundaries remain open. Lot matching assumes the broker followed the
 requested instructions. Independent currency balances, delayed settlement

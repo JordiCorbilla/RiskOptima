@@ -22,6 +22,13 @@ from riskoptima.options import (
 
 
 if __name__ == "__main__":
+    if __package__:
+        from .fund_portfolio import print_case
+    else:
+        from fund_portfolio import print_case
+
+    print_case(6)
+
     S, K, T, r, sigma = 100, 100, 1.0, 0.05, 0.20
 
     call = black_scholes_price(S, K, T, r, sigma, option_type="call")
