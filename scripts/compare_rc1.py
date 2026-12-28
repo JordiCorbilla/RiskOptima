@@ -81,7 +81,7 @@ def main():
     parser.add_argument("candidate", type=Path)
     args = parser.parse_args()
     results = []
-    for path, expected in zip((args.baseline, args.candidate), ("2.9.2", "3.0.0rc1"), strict=True):
+    for path, expected in zip((args.baseline, args.candidate), ("2.9.2", "3.0.0"), strict=True):
         with tempfile.TemporaryDirectory() as work:
             raw = subprocess.check_output(
                 [sys.executable, "-I", str(Path(__file__).resolve()), "--snapshot", str(path.resolve())],

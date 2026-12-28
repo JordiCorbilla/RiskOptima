@@ -287,3 +287,13 @@ The order exits at the next 108 close. [Regression tests](../tests/test_vix_timi
 | Rebalance | Equal GBP 5000 allocations | 60 A at 100, 80 B at 50, no fees | -10 A, +20 B, zero cash | -10 A, +20 B, zero cash | Exact orders, cash 1e-12 | Pass |
 | Hidden states | Stable wheel migration comparison | Seed 312, 120 rows, two states | Identical filtered and smoothed paths to their respective baselines | 480 matching entries | Exact | Pass |
 | Market report | Stable wheel migration comparison | Same returns, A 75%, B 25% | Return 0.11726398522106751, volatility 0.1198630592322501, drawdown -0.052940523346968194 | All matched | Exact | Pass |
+
+## 3.0.0 | Decision report and stable wheel
+
+| Model | Reference | Input | Expected | Actual | Tolerance | Result |
+|---|---|---|---|---|---|---|
+| Scenario loss | GBP 74,600 equity at -10%, GBP 25,400 bonds at -3% | GBP 100,000 invested | -8222 | -8222 | 1e-9 GBP | Pass |
+| Dealing costs | (72 purchases + 37 sales) x 50 x 0.001 | Two percentage point bands, GBP 200 reserve | 5.45 | 5.45 | 1e-10 GBP | Pass |
+| Remaining cash | 2000 + (37 - 72) x 50 - 5.45 | Same orders | 244.55 | 244.55 | 1e-10 GBP | Pass |
+| Ending NAV | 102000 - 5.45 | Same orders | 101994.55 | 101994.55 | 1e-9 GBP | Pass |
+| Wheel migration | 2.9.2 installed baseline | Same six groups as RC1 on 3.11 and 3.12 | No numerical differences | All matched | Exact | Pass |

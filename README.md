@@ -1,7 +1,6 @@
 # RiskOptima
 
-[![PyPI release candidate](https://img.shields.io/badge/PyPI-3.0.0rc1-blue)](https://pypi.org/project/riskoptima/3.0.0rc1/)
-[![PyPI stable](https://img.shields.io/pypi/v/riskoptima.svg?label=stable)](https://pypi.org/project/riskoptima/)
+[![PyPI 3.0.0](https://img.shields.io/badge/PyPI-3.0.0-blue)](https://pypi.org/project/riskoptima/3.0.0/)
 [![Python](https://img.shields.io/pypi/pyversions/riskoptima.svg)](https://pypi.org/project/riskoptima/)
 [![CI](https://github.com/JordiCorbilla/RiskOptima/actions/workflows/ci.yml/badge.svg)](https://github.com/JordiCorbilla/RiskOptima/actions/workflows/ci.yml)
 [![License](https://img.shields.io/github/license/JordiCorbilla/RiskOptima.svg)](LICENSE)
@@ -33,9 +32,11 @@ https://pypistats.org/packages/riskoptima
 
 RiskOptima is for research and educational use only. Its reports and scores are **not investment advice** or recommendations to buy, sell or hold any instrument. Models and third-party data may be incomplete or inaccurate; past performance does not guarantee future results. Independently verify inputs and results before making investment decisions.
 
-## 3.0.0rc1 | Release candidate
+## What's new in 3.0.0
 
-[RiskOptima 3.0.0rc1 is available on PyPI](https://pypi.org/project/riskoptima/3.0.0rc1/). Follow the [Conda setup](#conda-setup) to run the notebooks. This candidate keeps the 2.9.2 numerical defaults and public entry points. The [migration guide](docs/MIGRATION_3_0.md) covers regression examples, deprecations and rollback.
+[RiskOptima 3.0.0 is available on PyPI](https://pypi.org/project/riskoptima/3.0.0/). Follow the [Conda setup](#conda-setup) to run the notebooks. This release keeps the 2.9.2 numerical defaults and public entry points. The [migration guide](docs/MIGRATION_3_0.md) covers regression examples, deprecations and rollback.
+
+Start with [Notebook 20](20-portfolio_decision_report.ipynb) to compare holding, investing new cash and rebalancing. It shows contributions to risk, correlated exposures, a stress scenario and the cost of each feasible policy. The [shared portfolio](examples/portfolio.json) contains illustrative GBP inputs. No personal file is loaded automatically. See the [portfolio guide](docs/PORTFOLIO_EXAMPLES.md) for local overrides and the [release notes](docs/RELEASE_NOTES_v3.0.0.md) for validation and limitations.
 
 ## What's New in 2.9.2
 
@@ -176,13 +177,13 @@ RiskOptima requires **Python 3.11 or newer**. CI tests Python 3.11 and 3.12. The
 
 ### Install the package only
 
-In an existing Python environment, install the [3.0.0rc1 release candidate](https://pypi.org/project/riskoptima/3.0.0rc1/) used by these notebooks. pip installs its runtime dependencies automatically.
+In an existing Python environment, install the [3.0.0 release](https://pypi.org/project/riskoptima/3.0.0/) used by these notebooks. pip installs its runtime dependencies automatically.
 
 ```bash
-python -m pip install "riskoptima==3.0.0rc1"
+python -m pip install "riskoptima==3.0.0"
 ```
 
-For the [stable 2.9.2 release](https://pypi.org/project/riskoptima/2.9.2/), use `python -m pip install "riskoptima==2.9.2"` instead.
+For the [previous 2.9.2 release](https://pypi.org/project/riskoptima/2.9.2/), use `python -m pip install "riskoptima==2.9.2"` instead.
 
 ### Conda setup
 
@@ -202,19 +203,19 @@ conda install --name riskoptima python=3.12 pip -y
 conda activate riskoptima
 ```
 
-From the repository root, install the [runtime requirements](requirements.txt), the published candidate and JupyterLab. The requirements file lists the libraries RiskOptima uses. Conda supplies the Python interpreter, and the second pip command installs RiskOptima itself and the notebook tools.
+From the repository root, install the [runtime requirements](requirements.txt), the published package and JupyterLab. The requirements file lists the libraries RiskOptima uses. Conda supplies the Python interpreter, and the second pip command installs RiskOptima itself and the notebook tools.
 
 ```bash
 python --version
 python -m pip install -r requirements.txt
-python -m pip install "riskoptima==3.0.0rc1" jupyterlab ipykernel
+python -m pip install "riskoptima==3.0.0" jupyterlab ipykernel
 python -m pip check
 python -I -c "import sys, riskoptima; print(sys.executable, riskoptima.__version__, riskoptima.__file__)"
 python -m ipykernel install --sys-prefix --name riskoptima --display-name "Python (RiskOptima)"
 python -m jupyter lab
 ```
 
-The verification command should print the environment's Python executable, `3.0.0rc1` and a path under `site-packages`. The `-I` flag prevents the local source folder from masking the installed package. In JupyterLab, select **Python (RiskOptima)**. When running from the repository root, check `riskoptima.__file__` in the notebook if you need to distinguish the checkout from the installed wheel.
+The verification command should print the environment's Python executable, `3.0.0` and a path under `site-packages`. The `-I` flag prevents the local source folder from masking the installed package. In JupyterLab, select **Python (RiskOptima)**. When running from the repository root, check `riskoptima.__file__` in the notebook if you need to distinguish the checkout from the installed wheel.
 
 For subsequent sessions, open the repository root and run only these two commands.
 
@@ -571,11 +572,11 @@ See `12-volatility_toolkit_demo.ipynb` for a reproducible notebook.
 
 ## Notebooks
 
-Run notebooks from the repository root so local sample paths and the checkout resolve consistently. Notebooks `01`, `04`, `08` through `13`, `15`, `16`, `17`, `18` and `19` are deterministic. Notebooks `02`, `03`, `05`, `06`, `07`, and `14` demonstrate live Yahoo Finance workflows and therefore require network access and may be affected by upstream data availability. Notebook `14` also supports explicitly synthetic offline execution with `RISKOPTIMA_DEMO_LIVE=0`.
+Run notebooks from the repository root so local sample paths and the checkout resolve consistently. Notebooks `01`, `04`, `08` through `13` and `15` through `20` are deterministic. Notebooks `02`, `03`, `05`, `06`, `07`, and `14` demonstrate live Yahoo Finance workflows and therefore require network access and may be affected by upstream data availability. Notebook `14` also supports explicitly synthetic offline execution with `RISKOPTIMA_DEMO_LIVE=0`.
 
 The [cash-aware rebalancing notebook](15-cash_aware_portfolio_rebalancing.ipynb) compares holding, using a cash contribution for buys, and selling to fund a minimum-cost rebalance.
 
-Notebook setup cells do not upgrade RiskOptima automatically. Follow the [Conda setup](#conda-setup) for the published candidate. On Windows, `.\Start-RiskOptimaNotebooks.ps1 -Candidate` runs the checkout in a separate virtual environment.
+Notebook setup cells do not upgrade RiskOptima automatically. Follow the [Conda setup](#conda-setup) for the published package. On Windows, `.\Start-RiskOptimaNotebooks.ps1 -Candidate` runs the checkout in a separate virtual environment.
 
 For repository development, install the checkout in editable mode so examples,
 tests, notebooks, and package metadata all resolve to the same source tree:

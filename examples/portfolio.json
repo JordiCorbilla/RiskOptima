@@ -1,0 +1,110 @@
+{
+  "currency": "GBP",
+  "valuation_date": "2025-12-31",
+  "invested": 100000,
+  "contribution": 2000,
+  "reserve": 200,
+  "fee_bps": 10,
+  "tolerance_pct": 2,
+  "assets": [
+    {
+      "fund": "Global Bond GBP Hedged",
+      "ticker": "0P0000KM24.L",
+      "weight_pct": 15,
+      "target_pct": 20,
+      "price": 50,
+      "equity_fraction": 0.0,
+      "market_cap": 15000000000.0
+    },
+    {
+      "fund": "LifeStrategy 40",
+      "ticker": "0P0000TKZI.L",
+      "weight_pct": 10,
+      "target_pct": 10,
+      "price": 50,
+      "equity_fraction": 0.4,
+      "market_cap": 9000000000.0
+    },
+    {
+      "fund": "LifeStrategy 100",
+      "ticker": "0P0000TKZO.L",
+      "weight_pct": 12,
+      "target_pct": 10,
+      "price": 50,
+      "equity_fraction": 1.0,
+      "market_cap": 11500000000.0
+    },
+    {
+      "fund": "LifeStrategy 80",
+      "ticker": "0P0000TKZM.L",
+      "weight_pct": 10,
+      "target_pct": 10,
+      "price": 50,
+      "equity_fraction": 0.8,
+      "market_cap": 10500000000.0
+    },
+    {
+      "fund": "Target Retirement 2045",
+      "ticker": "0P00017UWT.L",
+      "weight_pct": 8,
+      "target_pct": 10,
+      "price": 50,
+      "equity_fraction": 0.7,
+      "market_cap": 7200000000.0
+    },
+    {
+      "fund": "ESG Developed World",
+      "ticker": "0P0000UGLG.L",
+      "weight_pct": 10,
+      "target_pct": 10,
+      "price": 50,
+      "equity_fraction": 1.0,
+      "market_cap": 4500000000.0
+    },
+    {
+      "fund": "ESG Developed Europe",
+      "ticker": "0P0000UGLE.L",
+      "weight_pct": 6,
+      "target_pct": 5,
+      "price": 50,
+      "equity_fraction": 1.0,
+      "market_cap": 3500000000.0
+    },
+    {
+      "fund": "Emerging Markets",
+      "ticker": "0P0000KM22.L",
+      "weight_pct": 8,
+      "target_pct": 5,
+      "price": 50,
+      "equity_fraction": 1.0,
+      "market_cap": 6000000000.0
+    },
+    {
+      "fund": "Pacific ex-Japan",
+      "ticker": "0P0000KM20.L",
+      "weight_pct": 5,
+      "target_pct": 5,
+      "price": 50,
+      "equity_fraction": 1.0,
+      "market_cap": 2000000000.0
+    },
+    {
+      "fund": "FTSE 100",
+      "ticker": "0P00018XAP.L",
+      "weight_pct": 6,
+      "target_pct": 5,
+      "price": 50,
+      "equity_fraction": 1.0,
+      "market_cap": 8300000000.0
+    },
+    {
+      "fund": "US Equity",
+      "ticker": "0P0000KSPA.L",
+      "weight_pct": 10,
+      "target_pct": 10,
+      "price": 50,
+      "equity_fraction": 1.0,
+      "market_cap": 15600000000.0
+    }
+  ]
+}
