@@ -303,11 +303,29 @@ Six Platform backend tests passed at 4c30d162. Dependency warnings remain
 in Seaborn and Starlette. The wheel SHA-256 is
 `1d476d76d792b6b3c7d4e15c3556b33fe9e33883ca4010190608b3ab89430948`.
 
+## 28 December 2026 — RiskOptima 2.9.0
+
+[Notebook 16](../16-portfolio_rebalance_decision.ipynb) compares three
+policies on identical snapshots. See [ADR 0012](adr/0012-rebalance-comparison.md)
+and the [validation ledger](NUMERICAL_VALIDATION_LEDGER.md).
+
+All 385 tests passed on Windows Python 3.11 and 3.12 and against the installed
+3.12 wheel. Coverage reached 80.5787% of lines and 69.4508% of branches.
+All 18 notebooks ran against the wheel, with 11/11 live and synthetic
+analyses in Notebook 14. Wheel SHA-256
+`34e6313c8c58a5ba0311f986f9e4d44898bb2da00190923d34c110f90de70c9d`.
+
+Five of six Platform backend tests passed at 4c30d162. The partial scan
+test requires a version starting with 2.8. The service returned the
+correct 2.9.0 version. Partial, single-error and two-error responses were
+checked separately against 2.8.12 and matched in status and error rows.
+The external version assertion remains unchanged.
+
 ## Next outstanding item
 
-For 2.9.0 compare holding, cash-funded trades and cost-constrained rebalancing
-with identical starting cash, prices, costs and reserves. Reconcile pre- and
-post-trade drift, risk and cash in Notebook 16. Historical vendor release
-and revision timestamps remain unverified. Intraday stop and profit ordering,
-Platform volatility label migration and stochastic volatility accuracy near
-boundaries remain open.
+For 2.9.1 model explicit tax lots, exchange rates and commissions, then
+reconcile actual fills to quantities and cash in Notebook 17. Coordinate
+the Platform version check with its maintainers. Historical vendor
+release and revision timestamps remain unverified. Intraday stop and
+profit ordering, Platform volatility label migration and stochastic
+volatility accuracy near boundaries remain open.

@@ -243,3 +243,14 @@ The order exits at the next 108 close. [Regression tests](../tests/test_vix_timi
 | Walk-forward execution | Buy one share at 100 then sell at 121 | Initial 100, positive release Jan 3, revision Jan 5, daily UTC fills | 100, 100, 100, 110, 121, 121 | 100, 100, 100, 110, 121, 121 | 1e-12 absolute | Pass |
 | Strategy history | Enumerate prior quotes | Three closes 100, 105, 110 with complete path in attrs | Empty, [100], [100,105], no attrs | All matched | Exact | Pass |
 | Credit row mass | Absolute distance from one | Deviations ±5e-6, ±2e-8, +5e-9 | Reject first four, sample last reproducibly | All matched | 1e-8 absolute, zero relative | Pass |
+
+## 28 December 2026 — Rebalancing alternatives
+
+[Regression tests](../tests/test_rebalance_comparison.py) · [Notebook 16](../16-portfolio_rebalance_decision.ipynb)
+
+| Model or invariant | Reference | Input | Expected | Actual | Tolerance | Result |
+| --- | --- | --- | --- | --- | --- | --- |
+| Sale-funded orders | Sell 900, buy 800, deduct 0.001 × 1700 | A 60 at 100, B 80 at 50, no cash, 48–52% bands | −9 A, +16 B, fee 1.70, cash 98.30, NAV 9998.30 | All matched | Exact quantities and 1e-10 absolute money | Pass |
+| Cash-only orders | Buy 36 B at 50 and pay 1.80 | Same positions, 2000 cash, 100 reserve | No sales, 198.20 cash | +36 B, cash 198.20 | 1e-10 absolute money | Pass |
+| Risk and active risk | Square root of 0.04x² + 0.012xy + 0.01y² using weights and active weights | 25 generated accounts, reversed labels | Both scalar values | All matched | 1e-12 absolute | Pass |
+| No feasible trades | 5000 reserve exceeds cash possible at 96% combined minimum weights | 10000 NAV | No selected plan | None | Exact | Pass |
