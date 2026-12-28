@@ -254,3 +254,15 @@ The order exits at the next 108 close. [Regression tests](../tests/test_vix_timi
 | Cash-only orders | Buy 36 B at 50 and pay 1.80 | Same positions, 2000 cash, 100 reserve | No sales, 198.20 cash | +36 B, cash 198.20 | 1e-10 absolute money | Pass |
 | Risk and active risk | Square root of 0.04x² + 0.012xy + 0.01y² using weights and active weights | 25 generated accounts, reversed labels | Both scalar values | All matched | 1e-12 absolute | Pass |
 | No feasible trades | 5000 reserve exceeds cash possible at 96% combined minimum weights | 10000 NAV | No selected plan | None | Exact | Pass |
+
+## 28 December 2026 — Lots, currency conversion and executions
+
+[Regression tests](../tests/test_execution.py) · [Notebook 17](../17-tax_lots_fx_and_execution.ipynb)
+
+| Model or invariant | Reference | Input | Expected | Actual | Tolerance | Result |
+| --- | --- | --- | --- | --- | --- | --- |
+| Base cash | 900 − 800 − 1.70 − 2 − 1.80 | Sell nine A at EUR 80 at 1.25 USD per EUR, buy 16 B at USD 50 | 94.50 | 94.50 | 1e-10 absolute | Pass |
+| Lot basis | FIFO 9 × 70, highest cost 6 × 110 + 3 × 70 | Net projected proceeds 896.30 | Gains 266.30 and 26.30 | 266.30 and 26.30 | 1e-10 absolute | Pass |
+| Partial fills | 4 × 100 + 5 × 99.20 − 3 − 15 × 50.20 − 1 | Two sale fills and one partial purchase | 139 cash, 9989 marked NAV, 23 gain, one B outstanding | All matched | Exact quantity and 1e-10 absolute money | Pass |
+| Empty orders | Initial 60/40 weights on 10 percentage point bands | No cash, target 50/50 | No orders | Empty order frame | Exact | Pass |
+| FX and lot conservation | Independent Decimal ledger | 30 generated quantities and spot rates | Final cash plus positions equals NAV and lot balances match shares | All matched | Exact shares and 1e-10 absolute money | Pass |

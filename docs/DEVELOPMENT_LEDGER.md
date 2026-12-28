@@ -321,11 +321,29 @@ correct 2.9.0 version. Partial, single-error and two-error responses were
 checked separately against 2.8.12 and matched in status and error rows.
 The external version assertion remains unchanged.
 
+## 28 December 2026 — RiskOptima 2.9.1
+
+[Notebook 17](../17-tax_lots_fx_and_execution.ipynb) compares lot instructions
+and reconciles partial fills to cash, remaining quantities and cost basis.
+See [ADR 0013](adr/0013-lots-and-execution.md) and the
+[numerical validation ledger](NUMERICAL_VALIDATION_LEDGER.md).
+
+All 399 tests passed on Python 3.11 and 3.12 and against the installed
+3.12 wheel. Line coverage reached 80.8532% and branch coverage 69.6548%.
+All 23 independent review cases and all 19 notebooks passed. Notebook 14
+completed 11/11 live and synthetic analyses. The wheel SHA-256 is
+`021d6f3bea8a83c7c581002a5566ed3755fc7a4dda44d9696770d4ae02882ea3`.
+
+Five of six external Platform tests passed at 4c30d162. The partial scan
+test still requires a 2.8 version prefix. A separate check verified
+2.9.1 version reporting, JSON serialization, error classifications and
+null price handling on the relevant single and multiple instrument paths.
+
 ## Next outstanding item
 
-For 2.9.1 model explicit tax lots, exchange rates and commissions, then
-reconcile actual fills to quantities and cash in Notebook 17. Coordinate
-the Platform version check with its maintainers. Historical vendor
-release and revision timestamps remain unverified. Intraday stop and
-profit ordering, Platform volatility label migration and stochastic
-volatility accuracy near boundaries remain open.
+For 2.9.2 consolidate shared computations with Platform compatibility
+fixtures. Coordinate the downstream version check. Vendor revision dates,
+intraday exit ordering and stochastic volatility accuracy near model
+boundaries remain open. Lot matching assumes the broker followed the
+requested instructions. Independent currency balances, delayed settlement
+and tax liability are outside the 2.9.1 model.
