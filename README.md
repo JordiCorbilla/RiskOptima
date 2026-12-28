@@ -1,6 +1,7 @@
 # RiskOptima
 
-[![PyPI](https://img.shields.io/pypi/v/riskoptima.svg)](https://pypi.org/project/riskoptima/)
+[![PyPI release candidate](https://img.shields.io/badge/PyPI-3.0.0rc1-blue)](https://pypi.org/project/riskoptima/3.0.0rc1/)
+[![PyPI stable](https://img.shields.io/pypi/v/riskoptima.svg?label=stable)](https://pypi.org/project/riskoptima/)
 [![Python](https://img.shields.io/pypi/pyversions/riskoptima.svg)](https://pypi.org/project/riskoptima/)
 [![CI](https://github.com/JordiCorbilla/RiskOptima/actions/workflows/ci.yml/badge.svg)](https://github.com/JordiCorbilla/RiskOptima/actions/workflows/ci.yml)
 [![License](https://img.shields.io/github/license/JordiCorbilla/RiskOptima.svg)](LICENSE)
@@ -34,7 +35,7 @@ RiskOptima is for research and educational use only. Its reports and scores are 
 
 ## 3.0.0rc1 | Release candidate
 
-This candidate keeps the 2.9.2 numerical defaults and public entry points. See the [migration guide](docs/MIGRATION_3_0.md) for installation from a local wheel, regression examples and the deprecations to review. Use 2.9.2 for stable deployments during evaluation.
+[RiskOptima 3.0.0rc1 is available on PyPI](https://pypi.org/project/riskoptima/3.0.0rc1/). Follow the [Conda setup](#conda-setup) to run the notebooks. This candidate keeps the 2.9.2 numerical defaults and public entry points. The [migration guide](docs/MIGRATION_3_0.md) covers regression examples, deprecations and rollback.
 
 ## What's New in 2.9.2
 
@@ -171,19 +172,55 @@ The screenshots are deterministic and can be regenerated with `python docs/gener
 
 ## Installation
 
-See the project here: https://pypi.org/project/riskoptima/
+RiskOptima requires **Python 3.11 or newer**. CI tests Python 3.11 and 3.12. The examples below use Python 3.12.
 
+### Install the package only
+
+In an existing Python environment, install the [3.0.0rc1 release candidate](https://pypi.org/project/riskoptima/3.0.0rc1/) used by these notebooks. pip installs its runtime dependencies automatically.
+
+```bash
+python -m pip install "riskoptima==3.0.0rc1"
 ```
-pip install riskoptima
+
+For the [stable 2.9.2 release](https://pypi.org/project/riskoptima/2.9.2/), use `python -m pip install "riskoptima==2.9.2"` instead.
+
+### Conda setup
+
+Open Anaconda Prompt or a terminal configured for Conda. If you already cloned RiskOptima, open the repository root and skip the first two commands.
+
+```bash
+git clone https://github.com/JordiCorbilla/RiskOptima.git
+cd RiskOptima
+conda create --name riskoptima python=3.12 pip -y
+conda activate riskoptima
 ```
 
-Verify that the interpreter and installed distribution refer to the same release:
+**Already created an empty environment?** If you ran `conda create --name riskoptima` without specifying Python, use these commands instead of creating it again.
 
-```python
-import riskoptima
+```bash
+conda install --name riskoptima python=3.12 pip -y
+conda activate riskoptima
+```
 
-print(riskoptima.__version__)
-print(riskoptima.__file__)
+From the repository root, install the [runtime requirements](requirements.txt), the published candidate and JupyterLab. The requirements file lists the libraries RiskOptima uses. Conda supplies the Python interpreter, and the second pip command installs RiskOptima itself and the notebook tools.
+
+```bash
+python --version
+python -m pip install -r requirements.txt
+python -m pip install "riskoptima==3.0.0rc1" jupyterlab ipykernel
+python -m pip check
+python -I -c "import sys, riskoptima; print(sys.executable, riskoptima.__version__, riskoptima.__file__)"
+python -m ipykernel install --sys-prefix --name riskoptima --display-name "Python (RiskOptima)"
+python -m jupyter lab
+```
+
+The verification command should print the environment's Python executable, `3.0.0rc1` and a path under `site-packages`. The `-I` flag prevents the local source folder from masking the installed package. In JupyterLab, select **Python (RiskOptima)**. When running from the repository root, check `riskoptima.__file__` in the notebook if you need to distinguish the checkout from the installed wheel.
+
+For subsequent sessions, open the repository root and run only these two commands.
+
+```bash
+conda activate riskoptima
+python -m jupyter lab
 ```
 
 ## Usage
@@ -538,18 +575,13 @@ Run notebooks from the repository root so local sample paths and the checkout re
 
 The [cash-aware rebalancing notebook](15-cash_aware_portfolio_rebalancing.ipynb) compares holding, using a cash contribution for buys, and selling to fund a minimum-cost rebalance.
 
-Notebook setup cells do not upgrade RiskOptima automatically. In a fresh environment, install the desired release before opening Jupyter:
-
-```bash
-python -m pip install . jupyter  # from the 3.0.0rc1 checkout
-python -m jupyter lab
-```
+Notebook setup cells do not upgrade RiskOptima automatically. Follow the [Conda setup](#conda-setup) for the published candidate. On Windows, `.\Start-RiskOptimaNotebooks.ps1 -Candidate` runs the checkout in a separate virtual environment.
 
 For repository development, install the checkout in editable mode so examples,
 tests, notebooks, and package metadata all resolve to the same source tree:
 
 ```bash
-python -m pip install -e .
+python -m pip install -e . pytest pytest-cov hypothesis "QuantLib>=1.34"
 python -m pytest
 python examples/example_factor_backtest.py
 ```
