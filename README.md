@@ -32,6 +32,10 @@ https://pypistats.org/packages/riskoptima
 
 RiskOptima is for research and educational use only. Its reports and scores are **not investment advice** or recommendations to buy, sell or hold any instrument. Models and third-party data may be incomplete or inaccurate; past performance does not guarantee future results. Independently verify inputs and results before making investment decisions.
 
+## 3.0.0rc1 | Release candidate
+
+This candidate keeps the 2.9.2 numerical defaults and public entry points. See the [migration guide](docs/MIGRATION_3_0.md) for installation from a local wheel, regression examples and the deprecations to review. Use 2.9.2 for stable deployments during evaluation.
+
 ## What's New in 2.9.2
 
 Market risk and portfolio comparison now share annualized return, population volatility, Sharpe, Sortino and drawdown calculations. The market risk API returns decimal ratios and negative drawdowns. The portfolio comparison table displays returns and volatility in percent and maximum loss as a positive percentage. [Notebook 09](09-portfolio_sophistication_report_demo.ipynb) checks both views on the same returns.
@@ -537,7 +541,7 @@ The [cash-aware rebalancing notebook](15-cash_aware_portfolio_rebalancing.ipynb)
 Notebook setup cells do not upgrade RiskOptima automatically. In a fresh environment, install the desired release before opening Jupyter:
 
 ```bash
-python -m pip install "riskoptima==2.9.2" jupyter
+python -m pip install . jupyter  # from the 3.0.0rc1 checkout
 python -m jupyter lab
 ```
 

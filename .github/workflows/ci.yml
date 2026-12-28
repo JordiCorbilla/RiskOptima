@@ -44,6 +44,12 @@ jobs:
       - name: Build distribution artifacts
         run: python -m build
 
+      - name: Compare installed wheels with stable 2.9.2
+        run: |
+          python -m pip install --no-deps --only-binary=:all: --target "$RUNNER_TEMP/stable" riskoptima==2.9.2
+          python -m pip install --no-deps --target "$RUNNER_TEMP/candidate" dist/*.whl
+          python scripts/compare_rc1.py "$RUNNER_TEMP/stable" "$RUNNER_TEMP/candidate"
+
       - name: Execute offline portfolio examples
         if: matrix.python-version == '3.12'
         env:
