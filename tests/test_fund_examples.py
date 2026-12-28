@@ -33,3 +33,22 @@ def test_seeded_fund_examples():
         assert frame["Scenario GBP"].sum() == pytest.approx(100000, abs=.055, rel=0)
     # Each displayed trade was rounded to a penny.
     assert abs(case_study(15)["Restore mix (+buy / -sell) GBP"].sum()) <= .055
+
+
+def test_case_study_uses_input_weights_by_ticker():
+    from examples.fund_portfolio import FUND_BY_TICKER, fund_weights
+
+    table = pd.DataFrame({"Asset": list(FUND_BY_TICKER), "Weight": 0.0})
+    table.loc[table.Asset == "0P0000TKZO.L", "Weight"] = .7
+    table.loc[table.Asset == "0P0000TKZM.L", "Weight"] = .3
+    weights = fund_weights(table.iloc[::-1])
+    result = case_study(2, weights=weights, gbp=1000)
+    assert result.loc["LifeStrategy 100", "Weight %"] == 70
+    assert result.loc["LifeStrategy 80", "Scenario GBP"] == 300
+    assert result["Scenario GBP"].sum() == 1000
+    with pytest.raises(ValueError):
+        fund_weights(table.iloc[:-1])
+    with pytest.raises(ValueError):
+        case_study(2, weights=weights * 100)
+    with pytest.raises(ValueError):
+        case_study(2, weights=weights, path="ignored.csv")

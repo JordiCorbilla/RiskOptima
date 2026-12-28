@@ -22,6 +22,29 @@ FUNDS = {
 }
 
 
+FUND_BY_TICKER = {
+    "0P0000KM24.L": "Global Bond GBP Hedged",
+    "0P0000TKZI.L": "LifeStrategy 40",
+    "0P0000TKZM.L": "LifeStrategy 80",
+    "0P0000TKZO.L": "LifeStrategy 100",
+    "0P00017UWT.L": "Target Retirement 2045",
+    "0P0000UGLG.L": "ESG Developed World",
+    "0P0000UGLE.L": "ESG Developed Europe",
+    "0P0000KM22.L": "Emerging Markets",
+    "0P0000KM20.L": "Pacific ex-Japan",
+    "0P00018XAP.L": "FTSE 100",
+    "0P0000KSPA.L": "US Equity",
+}
+
+
+def fund_weights(asset_table):
+    """Map decimal allocations by ticker, independent of the input row order."""
+    values = asset_table.set_index("Asset")["Weight"]
+    if not values.index.is_unique or set(values.index) != set(FUND_BY_TICKER):
+        raise ValueError("Expected one row for each of the eleven fund tickers in FUND_BY_TICKER.")
+    return values.rename(index=FUND_BY_TICKER)
+
+
 def allocation(path=None):
     """Read a complete labelled snapshot or a complete percentage override."""
     if path is None:
@@ -53,9 +76,20 @@ def scenario():
     return pd.DataFrame(returns, columns=list(FUNDS), index=pd.bdate_range("2024-01-01", periods=504))
 
 
-def case_study(topic, path=None, gbp=100_000):
+def case_study(topic, path=None, gbp=100_000, *, weights=None):
     """Compare fund contributions using a fixed initial mix and hypothetical NAV."""
-    weights, source = allocation(path)
+    if weights is None:
+        weights, source = allocation(path)
+    else:
+        if path is not None:
+            raise ValueError("Supply either a weights file or a labelled allocation.")
+        weights = pd.Series(weights, dtype=float)
+        if not weights.index.is_unique or set(weights.index) != set(FUNDS):
+            raise ValueError("Supply exactly one weight per fund.")
+        if not weights.between(0, 1).all() or not np.isclose(weights.sum(), 1, rtol=0, atol=1e-6):
+            raise ValueError("Decimal weights must be non-negative and sum to 1.")
+        weights = weights.reindex(list(FUNDS)) / weights.sum()
+        source = "Your portfolio weights"
     panel = scenario()
     portfolio = panel.dot(weights)
     print(f"{source} | GBP {gbp:,.0f} scenario | synthetic returns only")
