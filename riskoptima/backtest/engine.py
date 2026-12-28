@@ -97,7 +97,8 @@ def run_backtest(
 
     Past observations before config.start can warm up a strategy. Missing
     quotes use the last close for valuation and cannot execute trades.
-    ADV observations must also precede execution.
+    ADV observations must also precede execution. Strategy history excludes
+    arbitrary DataFrame attributes, which can describe future observations.
     For cash-funded long-only positions, buys are reduced when needed to
     fund trading costs and slippage from cash and modeled sale proceeds.
     With absolute target weights, the unallocated part of pre-trade
@@ -130,6 +131,7 @@ def run_backtest(
     if (quotes <= 0).any().any():
         raise ValueError("prices must be strictly positive")
     history = quotes.ffill()
+    history.attrs.clear()
     data = history if config.start is None else history.loc[history.index >= config.start]
     if data.dropna(how="all").empty:
         raise ValueError("prices must contain at least one finite observation as of the requested period")

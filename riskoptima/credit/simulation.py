@@ -26,7 +26,7 @@ def validate_transition_matrix(matrix):
         raise ValueError("transition probabilities must be finite")
     if np.any(values < 0):
         raise ValueError("transition probabilities cannot be negative")
-    if not np.allclose(values.sum(axis=1), 1.0, atol=1e-8):
+    if not np.allclose(values.sum(axis=1), 1.0, atol=1e-8, rtol=0.0):
         raise ValueError("transition matrix rows must sum to 1")
     if isinstance(matrix, pd.DataFrame):
         if not matrix.index.is_unique or not matrix.columns.is_unique:

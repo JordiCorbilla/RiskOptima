@@ -25,6 +25,11 @@ class FactorRiskModel:
     specific_var: Optional[pd.Series] = None
 
     def fit(self, asset_returns: pd.DataFrame):
+        """Fit through the latest nonempty asset date, retaining earlier factor history.
+
+        Index labels describe observation dates. For delayed releases or revisions,
+        select the available vintages before fitting.
+        """
         import statsmodels.api as sm
 
         assets = pd.DataFrame(asset_returns).apply(pd.to_numeric, errors="coerce")
@@ -35,8 +40,16 @@ class FactorRiskModel:
             raise ValueError("asset_returns and factor_returns must be non-empty")
 
         for name, frame in (("asset_returns", assets), ("factor_returns", factors)):
-            if not frame.index.is_unique or not frame.columns.is_unique:
+            if frame.index.hasnans or not frame.index.is_unique or not frame.columns.is_unique:
                 raise ValueError(f"{name} must have unique dates and column labels")
+
+        observed = assets.dropna(how="all")
+        if observed.empty:
+            raise ValueError("asset_returns must contain finite observations")
+        try:
+            factors = factors.loc[factors.index <= observed.index.max()]
+        except TypeError as exc:
+            raise ValueError("asset and factor dates must be comparable") from exc
 
         exposures = {}
         specific = {}

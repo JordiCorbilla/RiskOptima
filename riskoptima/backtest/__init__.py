@@ -6,6 +6,7 @@
 # Description: RiskOptima module
 ###############################################################################
 
+from .availability import as_of_observations
 from .engine import run_backtest
 from .strategy import Strategy, SMACrossStrategy
 from .portfolio import PortfolioState
@@ -20,6 +21,7 @@ from .sma import (
 )
 
 __all__ = [
+    "as_of_observations",
     "run_backtest",
     "Strategy",
     "SMACrossStrategy",
