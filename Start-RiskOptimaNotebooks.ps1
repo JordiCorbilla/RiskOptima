@@ -1,7 +1,9 @@
 # Install the latest public RiskOptima release and open this repo in JupyterLab.
+param([switch]$Candidate)
 $ErrorActionPreference = 'Stop'
 
 $venv = Join-Path $PSScriptRoot '.venv'
+if ($Candidate) { $venv = Join-Path $venv 'notebooks-rc1' }
 $python = Join-Path $venv 'Scripts\python.exe'
 $previousPythonPath = $env:PYTHONPATH
 $previousSafePath = $env:PYTHONSAFEPATH
@@ -18,7 +20,11 @@ try {
     $sitePackages = Join-Path $venv 'Lib\site-packages'
     $env:PYTHONPATH = "$sitePackages$([IO.Path]::PathSeparator)$PSScriptRoot"
 
-    & $python -m pip install --upgrade riskoptima jupyterlab
+    if ($Candidate) {
+        & $python -m pip install . jupyterlab
+    } else {
+        & $python -m pip install --upgrade riskoptima jupyterlab
+    }
     if ($LASTEXITCODE -ne 0) { throw 'Could not install RiskOptima and JupyterLab.' }
 
     & $python -m ipykernel install --sys-prefix --name riskoptima-local --display-name 'Python (RiskOptima)'

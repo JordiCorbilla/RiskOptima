@@ -43,7 +43,7 @@ reference results after v2.8.2.
 | [2.9.0](RELEASE_NOTES_v2.9.0.md) implemented | Compare no trade, cash-only and cost-constrained orders using the same prices, cash and reserve. Show changes in drift, risk and cost in Notebook 16. |
 | [2.9.1](RELEASE_NOTES_v2.9.1.md) implemented | Reconcile lots, FX, commissions and executed trades to ending holdings and cash in Notebook 17. |
 | 2.9.2 | [Shared report calculations and Platform contract checks](RELEASE_NOTES_v2.9.2.md) completed. |
-| 3.0.0-rc1 | Reproduce migration examples, independent numerical references and performance measurements against the candidate wheel. |
+| [3.0.0rc1](RELEASE_NOTES_v3.0.0rc1.md) | Local candidate and Platform checks complete. Review the [migration guide](MIGRATION_3_0.md) and CI before sign-off. |
 
 [Notebook 19](../19-portfolio_optimization_diagnostics.ipynb) and [Notebook 18](../18-point_in_time_walk_forward.ipynb) are available. [Notebook 16](../16-portfolio_rebalance_decision.ipynb) covers the rebalancing comparison. [Notebook 17](../17-tax_lots_fx_and_execution.ipynb) covers lot instructions, currency conversion and partial fills.
 

@@ -347,9 +347,13 @@ Consolidated path statistics without changing report schemas. Notebook 09 checks
 
 Wheel SHA256 4d14b24a0717b1eea6c91b1d00945e7077fe76787d4608b46ab22c4de3405fcd
 
+## 2026-12-28 | 3.0.0rc1
+
+Built the wheel and sdist from the 2.9.2 baseline with the RC version and updated README. Installed the wheel in isolated targets. Python 3.11 and 3.12 each passed 410 tests, 383 interface comparisons and six exact output comparisons. All 19 notebooks ran. The separate Platform checkout passed nine backend tests and all nine library examples matched. The [candidate report](RELEASE_NOTES_v3.0.0rc1.md) records artifacts, performance and remaining limits. The [migration guide](MIGRATION_3_0.md) covers warnings and rollback.
+
 ## Next outstanding item
 
-For 3.0.0-rc1 run migration, compatibility, independent reference and performance checks against the candidate wheel. Vendor revision dates,
+Review Linux CI, confirm candidate acceptance and decide on publication separately from stable 3.0.0. Keep the stable Platform pin until rollout. Vendor revision dates,
 intraday exit ordering and stochastic volatility accuracy near model
 boundaries remain open. Lot matching assumes the broker followed the
 requested instructions. Independent currency balances, delayed settlement

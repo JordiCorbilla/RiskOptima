@@ -276,3 +276,14 @@ The order exits at the next 108 close. [Regression tests](../tests/test_vix_timi
 | Drawdown | Wealth divided by running peak | Same path | -0.01 decimal and 1 percent loss | -0.01 and 1 | 1e-12 absolute | Pass |
 | Platform peak | 0.9 x 1.01 x 0.99 - 1 | -10%, +1%, -1%, +2% | -0.10009 | -0.10009000000000001 | 1e-12 absolute | Pass |
 | Platform beta | 0.75 x 2 - 0.25 | Reversed labels | 1.25 | 1.25 | 1e-12 absolute | Pass |
+
+## 3.0.0rc1 | Installed wheel migration
+
+| Model | Reference | Input | Expected | Actual | Tolerance | Result |
+|---|---|---|---|---|---|---|
+| Call | NormalDist CDF at 0.35 and 0.15 | S=K=100, T=1, r=5%, sigma=20% | 10.450583572185558 | 10.450583572185565 | 1e-12 absolute | Pass |
+| IV | Invert independent call | Same inputs | 0.2, converged | 0.1999999997600515, converged | 1e-9 absolute | Pass |
+| Coupon bond | Four discounted 2.5 coupons plus principal | Two years, continuous 4%, par 100 | 101.82630711973849 | 101.82630711973849 | 1e-12 absolute | Pass |
+| Rebalance | Equal GBP 5000 allocations | 60 A at 100, 80 B at 50, no fees | -10 A, +20 B, zero cash | -10 A, +20 B, zero cash | Exact orders, cash 1e-12 | Pass |
+| Hidden states | Stable wheel migration comparison | Seed 312, 120 rows, two states | Identical filtered and smoothed paths to their respective baselines | 480 matching entries | Exact | Pass |
+| Market report | Stable wheel migration comparison | Same returns, A 75%, B 25% | Return 0.11726398522106751, volatility 0.1198630592322501, drawdown -0.052940523346968194 | All matched | Exact | Pass |
