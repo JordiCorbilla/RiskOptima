@@ -8,6 +8,12 @@ import numpy as np
 import pandas as pd
 from scipy.optimize import Bounds, LinearConstraint, milp
 
+from .covariance import _validate_covariance
+
+
+class _Infeasible(ValueError):
+    """A valid trading policy has no feasible orders."""
+
 
 @dataclass(frozen=True)
 class RebalancePlan:
@@ -97,14 +103,14 @@ def _minimum_cost_lots(lot_value, shares, lots, values, lower, upper, cash, nav,
     objective = cost / cost.max() if has_fees else traded / lot_value.max()
     result = solve(objective, constraints)
     if result.status == 2:
-        raise ValueError("No rebalance satisfies the weight bands, trading rules and cash reserve")
+        raise _Infeasible("No rebalance satisfies the weight bands, trading rules and cash reserve")
     if not result.success:
         raise RuntimeError(f"Rebalance optimization failed: {result.message}")
     decision = np.rint(result.x)
     if has_fees:
         optimum = cost @ decision
         if optimum >= nav:
-            raise ValueError("No rebalance satisfies the weight bands, trading rules and cash reserve")
+            raise _Infeasible("No rebalance satisfies the weight bands, trading rules and cash reserve")
         tie = solve(traded / lot_value.max(), [
             *constraints,
             LinearConstraint(objective, -np.inf, objective @ decision),
@@ -132,6 +138,12 @@ def plan_rebalance(
     and uses traded notional to break cost ties. Infeasible requests raise
     ValueError.
     """
+    return _plan(holdings, cash, prices, target_weights, tolerance, lot_size, trade_cost_bps, fixed_fee,
+                 min_trade_value, cash_reserve, allow_sells)
+
+
+def _plan(holdings, cash, prices, target_weights, tolerance, lot_size, trade_cost_bps, fixed_fee,
+          min_trade_value, cash_reserve, allow_sells, *, hold=False):
     current = _series(holdings, "holdings")
     targets = _series(target_weights, "target_weights")
     labels = current.index.union(targets.index, sort=False)
@@ -163,7 +175,12 @@ def plan_rebalance(
     if not np.isfinite(nav) or nav <= 0 or not np.isfinite(lot_value).all() or (lot_value <= 0).any():
         raise ValueError("portfolio value and lot notionals must be finite and positive")
     lower, upper = np.maximum(target - band, 0), np.minimum(target + band, 1)
-    counts = _minimum_cost_lots(lot_value, shares, lots, values, lower, upper, cash, nav, bps, fixed,
+    if hold:
+        # Mark the opening book even if it violates the requested policy.
+        counts = np.zeros_like(shares)
+        lower, upper, cash_reserve = np.zeros_like(shares), np.ones_like(shares), 0.0
+    else:
+        counts = _minimum_cost_lots(lot_value, shares, lots, values, lower, upper, cash, nav, bps, fixed,
                                 minimum, cash_reserve, allow_sells)
     quantities = counts * lots
     notionals = quantities * marks
@@ -195,3 +212,76 @@ def plan_rebalance(
         "drift_after": after_weights - target,
     }, index=labels)
     return RebalancePlan(positions, cash, cash_after, nav, after_value, total_cost, float(np.abs(notionals).sum() / nav))
+
+
+@dataclass(frozen=True)
+class RebalanceComparison:
+    """Same-snapshot policy outcomes and plans, including the opening book."""
+
+    summary: pd.DataFrame
+    plans: dict[str, RebalancePlan]
+    selected: str | None
+
+    @property
+    def selected_plan(self) -> RebalancePlan | None:
+        return None if self.selected is None else self.plans[self.selected]
+
+
+def compare_rebalance_options(
+    holdings, cash: float, prices, target_weights, *, cov: pd.DataFrame, tolerance=0.01, lot_size=1.0,
+    trade_cost_bps=0.0, fixed_fee=0.0, min_trade_value=0.0, cash_reserve: float = 0.0,
+) -> RebalanceComparison:
+    """Compare hold, buys only and unrestricted long-only trading on one account.
+
+    Use annual decimal return covariance, with row and column labels covering
+    holdings and targets. Untagged matrices are assumed annual. Cash has zero
+    volatility. Tracking error is relative to the target including residual cash.
+    Select the least modeled cost among compliant plans, breaking ties by gross
+    turnover then policy order. Risk is reported separately from cost. If no
+    choice meets the policy, selected and selected_plan are None.
+    """
+    args = (holdings, cash, prices, target_weights, tolerance, lot_size, trade_cost_bps, fixed_fee,
+            min_trade_value, cash_reserve)
+    baseline = _plan(*args, allow_sells=False, hold=True)
+    labels = baseline.positions.index
+    if not isinstance(cov, pd.DataFrame):
+        raise ValueError("cov must be a labeled annual covariance DataFrame")
+    matrix = _validate_covariance(cov, require_annualized=True)
+    if not labels.isin(matrix.index).all():
+        raise ValueError("covariance must cover all holdings and targets")
+    values = matrix.loc[labels, labels].to_numpy()
+    bands = _settings(tolerance, labels, "tolerance")
+
+    def volatility(weights):
+        return float(np.sqrt(max(float(weights @ values @ weights), 0.0)))
+
+    plans = {}
+    rows = {}
+    eligible = []
+    for name in ("hold", "cash_only", "minimum_cost"):
+        try:
+            plan = baseline if name == "hold" else _plan(*args, allow_sells=name == "minimum_cost")
+        except _Infeasible as exc:
+            rows[name] = {"feasible": False, "reason": str(exc)}
+            continue
+        plans[name] = plan
+        positions = plan.positions
+        drift = positions["drift_after"].to_numpy()
+        money_tol = max(1e-8, 32 * np.finfo(float).eps * plan.value_before)
+        reasons = []
+        if (np.abs(drift) > bands + money_tol / plan.value_after).any():
+            reasons.append("outside weight bands")
+        if plan.cash_after < cash_reserve - money_tol:
+            reasons.append("below cash reserve")
+        if not reasons:
+            eligible.append(name)
+        rows[name] = {
+            "feasible": not reasons, "reason": ", ".join(reasons),
+            "total_cost": plan.total_cost, "turnover": plan.turnover,
+            "cash_after": plan.cash_after, "value_after": plan.value_after,
+            "max_abs_drift": float(np.abs(drift).max()),
+            "volatility": volatility(positions["weight_after"].to_numpy()),
+            "tracking_error": volatility(drift),
+        }
+    selected = min(eligible, key=lambda k: (plans[k].total_cost, plans[k].turnover), default=None)
+    return RebalanceComparison(pd.DataFrame.from_dict(rows, orient="index"), plans, selected)
