@@ -1,10 +1,10 @@
-# Moving from 2.9.2 to 3.0.0rc1
+# Moving from 2.9.2 to 3.0.0
 
-RC1 is an evaluation build. Keep production and the stable Platform dependency on 2.9.2. The only changed file inside the installed riskoptima package is _version.py. No numerical defaults or public entry points were intentionally changed. The existing MIT licence applies.
+Use a separate environment for validation before moving a production installation to 3.0.0. The only changed file inside the installed riskoptima package is _version.py. No numerical defaults or public entry points were intentionally changed. The existing MIT licence applies.
 
-## Run the candidate
+## Run 3.0.0
 
-From the candidate checkout, create a separate Python 3.11 or 3.12 environment. On Windows the launcher does this with Python 3.12.
+From the 3.0.0 checkout, create a separate Python 3.11 or 3.12 environment. On Windows the launcher does this with Python 3.12.
 
 ```powershell
 .\Start-RiskOptimaNotebooks.ps1 -Candidate
@@ -15,7 +15,7 @@ The default launcher continues to install the stable release. For a manual wheel
 ```shell
 python -m pip install build
 python -m build
-python -m pip install dist/riskoptima-3.0.0rc1-py3-none-any.whl jupyterlab
+python -m pip install dist/riskoptima-3.0.0-py3-none-any.whl jupyterlab
 python -I -c "import riskoptima as r; print(r.__version__, r.__file__)"
 ```
 
@@ -27,7 +27,7 @@ Use a fresh directory for each target. The comparison runs two isolated interpre
 
 ```shell
 python -m pip install --no-deps --only-binary=:all: --target .venv/stable riskoptima==2.9.2
-python -m pip install --no-deps --target .venv/candidate dist/riskoptima-3.0.0rc1-py3-none-any.whl
+python -m pip install --no-deps --target .venv/candidate dist/riskoptima-3.0.0-py3-none-any.whl
 python scripts/compare_rc1.py .venv/stable .venv/candidate
 python -m pip install pytest
 python -m pytest tests/test_migration_3_0.py
@@ -46,4 +46,4 @@ The [executable examples](../tests/test_migration_3_0.py) independently check a 
 | Regime probabilities can use future observations | Use filtered probabilities with parameters fitted only on the available history. |
 | Reports differ in units | Market drawdowns are signed decimals. The comparison table shows positive percentage losses. Keep 252 and legacy 260 annualization bases explicit. |
 
-Existing warnings remain active. No removal date has been set. See the [release evidence](RELEASE_NOTES_v3.0.0rc1.md) before rollout.
+Existing warnings remain active. No removal date has been set. See the [release evidence](RELEASE_NOTES_v3.0.0.md) before rollout.

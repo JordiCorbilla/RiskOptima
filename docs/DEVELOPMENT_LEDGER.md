@@ -351,9 +351,15 @@ Wheel SHA256 4d14b24a0717b1eea6c91b1d00945e7077fe76787d4608b46ab22c4de3405fcd
 
 Built the wheel and sdist from the 2.9.2 baseline with the RC version and updated README. Installed the wheel in isolated targets. Python 3.11 and 3.12 each passed 410 tests, 383 interface comparisons and six exact output comparisons. All 19 notebooks ran. The separate Platform checkout passed nine backend tests and all nine library examples matched. The [candidate report](RELEASE_NOTES_v3.0.0rc1.md) records artifacts, performance and remaining limits. The [migration guide](MIGRATION_3_0.md) covers warnings and rollback.
 
+## 2026-12-28 | 3.0.0 release preparation
+
+RC1 passed CI and was published. The stable build preserves the numerical package code. Added a shared scenario and an offline decision notebook. Replaced personal allocations in the current public examples with explicitly fictional inputs. Earlier Git revisions remain unchanged. Removed automatic local file discovery. Notebook 05 previously completed despite a missing BKH download. Its portfolio now uses the shared fund universe and a rerun passed the vendor error checks.
+
+The wheel passed 420 tests on each Python version, the 383-entry comparison, the six numerical fixtures and all 20 notebooks. All nine downstream tests and nine library examples passed. See the [release report](RELEASE_NOTES_v3.0.0.md).
+
 ## Next outstanding item
 
-Review Linux CI, confirm candidate acceptance and decide on publication separately from stable 3.0.0. Keep the stable Platform pin until rollout. Vendor revision dates,
+Confirm Linux CI and release approval. Verify both PyPI digests and the public install before rolling out the Platform pin. Vendor revision dates,
 intraday exit ordering and stochastic volatility accuracy near model
 boundaries remain open. Lot matching assumes the broker followed the
 requested instructions. Independent currency balances, delayed settlement

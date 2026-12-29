@@ -65,18 +65,18 @@ def allocation(path=None):
     return values / total, "User percentages" if override.all() else "Historical dashboard proportions"
 
 
-def scenario():
+def scenario(equity_fractions=None):
     """Two common shocks and independent residual risk, all in GBP return units."""
     rng = np.random.default_rng(292)
     equity, bonds = rng.normal(size=(2, 504))
-    mix = np.array(list(FUNDS.values()))
+    mix = pd.Series(FUNDS if equity_fractions is None else equity_fractions).loc[list(FUNDS)].to_numpy()
     returns = np.outer(.00025 + .011 * equity, mix)
     returns += np.outer(.00008 + .0035 * bonds, 1 - mix)
     returns += rng.normal(0, .0015, size=returns.shape)
     return pd.DataFrame(returns, columns=list(FUNDS), index=pd.bdate_range("2024-01-01", periods=504))
 
 
-def case_study(topic, path=None, gbp=100_000, *, weights=None):
+def case_study(topic, path=None, gbp=100_000, *, weights=None, equity_fractions=None):
     """Compare fund contributions using a fixed initial mix and hypothetical NAV."""
     if weights is None:
         weights, source = allocation(path)
@@ -89,12 +89,12 @@ def case_study(topic, path=None, gbp=100_000, *, weights=None):
         if not weights.between(0, 1).all() or not np.isclose(weights.sum(), 1, rtol=0, atol=1e-6):
             raise ValueError("Decimal weights must be non-negative and sum to 1.")
         weights = weights.reindex(list(FUNDS)) / weights.sum()
-        source = "Your portfolio weights"
-    panel = scenario()
+        source = "Input portfolio weights"
+    panel = scenario(equity_fractions)
     portfolio = panel.dot(weights)
     print(f"{source} | GBP {gbp:,.0f} scenario | synthetic returns only")
     frame = pd.DataFrame({"Weight %": weights * 100, "Scenario GBP": weights * gbp})
-    equity = pd.Series(FUNDS)
+    equity = pd.Series(FUNDS if equity_fractions is None else equity_fractions)
     if topic in (1, 8, 13):
         frame["Bond sleeve GBP"] = gbp * weights * (1 - equity)
         frame["Bonds -3%, equity -10% GBP"] = gbp * weights * (-.03 - .07 * equity)

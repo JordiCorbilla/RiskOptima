@@ -59,4 +59,4 @@ jobs:
           python -m pip install nbconvert ipykernel
           python -m nbconvert --to notebook --execute --ExecutePreprocessor.kernel_name=python3 \
             --ExecutePreprocessor.timeout=300 --output-dir="$RUNNER_TEMP/executed" \
-            09-*.ipynb 13-*.ipynb 15-*.ipynb 16-*.ipynb 17-*.ipynb 18-*.ipynb 19-*.ipynb
+            09-*.ipynb 13-*.ipynb 15-*.ipynb 16-*.ipynb 17-*.ipynb 18-*.ipynb 19-*.ipynb 20-*.ipynb
